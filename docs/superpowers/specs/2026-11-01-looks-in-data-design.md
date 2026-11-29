@@ -671,7 +671,7 @@ shown live in the Style Editor. The bone effects of held and worn items
 | 2 | Step 1 part 1: loader, the render style file, layer drawing with the shared mesh rules, the draw recorder, the checks (Data Checks area Render styles), the Style Editor; L17's groups 1 and 2 without the six of L33 and `characterCard` (96 render styles: 36 of group 1, 60 of group 2; `characterCard` picks its texture per item, L12's values per item, so it moves with group 3). The item effect file `ItemEffects.json` and its Data Checks area come with the item effects in PR 3: they need the Only when of group 3 (follows from L17) | – |
 | 3 | Step 1 part 2: L17's groups 3 to 5 (50 looks), `ItemEffects.json` with its Data Checks area and its Style Editor root's folders, `characterCard` and the six render styles of L33, `ItemObjectAttribute`'s glow values, the part models with the 3 looks of `RenderModelWithoutStyle`, the shines below +3 and the Deadly Staff's glow pass as glow data (L30) | – (#915 merged on 2026-11-04) |
 | 4 | Steps 2 and 3: FX1.7c, the 12 looks with things on bones | – |
-| 5 | The bone effects of held and worn items, after their survey; then task 8 (the docs, this document deleted) | PR 4 |
+| 5 | The bone effects of held and worn items, after their survey; then task 8 (the docs, this document deleted). Split in two (L81, see "Where the work stands"): 5a the held weapons, 5b the worn and linked items | PR 4 (#1160, merged 2026-11-20) |
 
 Each goes up as a fork pull request for CI and an upstream one, with one
 commit or more per group inside (L26).
@@ -696,6 +696,102 @@ example, and a recommendation.
 Answered: Q-L1 (L7), Q-L2a (L8), Q-L2b (L9, L10), Q-L2c (L11), Q-L3 (L12),
 Q-L4a (L13), Q-L4b (L14), Q-L4c (L15), Q-L5a (L16), Q-L5b (L17), Q-L6a to Q-L6c (L18 to L20), Q-L7a and Q-L7b (L21, L22), Q-L8 (L23), Q-L12 (L24), Q-L9 (L25), Q-L10 (L26), Q-L11 (L27), Q-L13 (L28), all on 2026-11-01; Q-L14 (L29), Q-L15 (L30) and Q-L16 (L31) on 2026-11-03; Q-L17 (L32) on 2026-11-04; Q-L18 (L33) and Q-L19 (L34) on 2026-11-05; Q-L20 (L35), Q-L21 (L36), Q-L25 (L37), Q-L22 (L38), Q-L23 (L39) and Q-L24 (L40) on 2026-11-06; Q-L26 and Q-L27 (L41), Q-L28 to Q-L30 (L42) and Q-L31 (L43) on 2026-11-07; Q-L32 (L44), Q-L33 (L45), Q-L34 (L46), Q-L35 (L47), Q-L36 (L48) and Q-L37 (L49) on 2026-11-08; Q-L38 (L50) on 2026-11-10; Q-L39 (L51), Q-L40 (L52), Q-L41 (L53) Q-L42 (L54), Q-L43 (L55), Q-L44 (L56), Q-L45 (L57), Q-L46 (L58) and Q-L47 (L59) on 2026-11-11.
 
+## Where the work stands (2026-11-29)
+
+Pull requests 0 to 4 are merged. Pull request 5a (the held weapons) was built on another PC and stopped there before its Style Editor fields. That PC's code drive lost its drive letter, and the branch was never pushed. This section keeps what is known of it, so the work can go on from here.
+
+### The 5a branch
+
+- **Branch:** `feat/looks-held-items`, on the old PC only, in the worktree `D:\GameDev\Mu\MuMain-heldlooks`.
+  - It was rebased on upstream main `f1ea9866e`.
+  - Its backup branch is `backup/looks-held-items-before-rebase`.
+- **Not on GitHub:** on 2026-11-29 the fork had only `feat/looks-bones` and `feat/looks-groups-3-5`.
+- **To get it back:** give the old PC's code drive its letter D: again (a Windows install USB stick, label ESD-USB, had taken it). Then push the branch with `git push origin feat/looks-held-items`, and link it here.
+- **If that drive is lost:** 5a starts again from this section. The answers L60 to L81 were only in its first commit, so they have to be asked again where this section doesn't keep them.
+
+Its commits, oldest first:
+
+| Commit | Contents |
+|---|---|
+| `5493a390d` | This design: the answers L60 to L81, from the survey of the held and worn items' bone effects |
+| `13f17254e` | This design: the answers L82 to L85 (Q-L70 to Q-L73) |
+| `fe5460762` | Test: a recorder of what the old code creates for each held weapon. Baseline `HeldWeaponSpawns.txt`, 1,798 lines |
+| `100b72561` | The move: the 23 cases (29 items) of `SpawnHeldWeaponGlow` as data. `SpawnHeldWeaponGlow` and `SpawnHeldWeaponGlows` deleted (330 lines) |
+
+### What was decided
+
+These are the answers kept from that branch. L60 to L80 are only kept here as far as the format below shows them.
+
+- **L62, offsets:** the code's offsets in the hand bone's frame are converted to offsets from the item's bone 0, through a map measured in a test. Both hands agree to about 1e-5.
+- **L74, colors by level:** a color set in the file's `"levelColors"` gives one color per level tier: +0 to +2, +3 to +4, +5 to +6, and +7 and up. A thing names its set in `"colorByLevel"`.
+- **L78, values per item:** an onBones entry can take values each item sets (`eachItem`), such as the shared tip light's `tipOffset`.
+- **L80, fixed random draws:** a test-only hook, `Random::FixedForTest`, makes every random draw return one number, so the recorder compares fixed draws.
+- **L81:** pull request 5 splits into 5a (held weapons) and 5b (worn and linked items).
+- **L82 (Q-L70), effect lists:** an item's model entry can name a list of effects in 5a: `"effect": ["glowingMesh", "heldTipLight"]`. The effects are combined, and their names are joined with "Plus".
+- **L83 (Q-L71), the murderer tint:** `"murdererTint"` [1.2, 0.1, 0.1], times the thing's own brightness (the highest channel of its color). It applies to `"inHand"` entries while the holder is a Murderer 2 or worse.
+- **L84 (Q-L72):** lightning gets `"noTarget"`. The Thunder Blade's lightning has no target, so it jitters less.
+- **L85 (Q-L73):** an `"offsets"` list puts things at several points from each bone.
+
+### The format 5a adds
+
+- **An onBones entry:**
+  - `"where"`: everywhere, worn, inHand or ground.
+  - Values per item (`eachItem`).
+- **Places:**
+  - `"offset"`, or an `"offsets"` list.
+  - `"offsetIn"`: bone, or world (upright).
+  - A lightning end as `{"bone": 0, "offset": [x, y, z]}`.
+- **A thing:** `"angle"` (added to the angle it is created with), `"colorByLevel"` and `"noTarget"`.
+- **A chance:** `"hits"` (how many of `oneIn` hit; the Crystal Sword's lights show 3 in 4), and the draw `"clock"` (by `int(WorldTime)`, no random number).
+- **A random shape:** `"share"`, so randoms of one look with the same name take the same position in their ranges.
+- **In `Effects.json`, beside the looks:** `"levelColors"` (the set `heldTip`) and `"murdererTint"`.
+- **The data:** 20 `<item>Held` effects and `heldTipLight` in `Data/Effects/Effects.json`. The model entries in Group00, Group02, Group04, Group05 and Group06 name them. The tip swords set `tipOffset`.
+- **The code:**
+  - `SpawnPlace` tells an effect where the item is, the holder's angle, the level and whether the holder is a murderer.
+  - `CombineEffects` joins an item's list of effects.
+  - The Data Checks gain `CheckLevelColors` and `CheckSharedValues`.
+  - The item tools' model form gets an Effects list.
+
+At `100b72561`, the changed test targets passed:
+
+| Target | Test cases |
+|---|---|
+| render_style_tests | 97 |
+| test_item_database | 306 |
+| test_item_database_files | 483 |
+| test_character_effects_phase | 54 |
+| test_draw_random_guard | 7 |
+
+The main game target built.
+
+Two differences from the old code are expected:
+- The Murderer 2 red follows the thing's own brightness (L83).
+- The turning sticks (5,15), (5,16) and (5,20) turn up to 0.15° differently, because the old code used `(int)WorldTime`.
+
+### Left to do in 5a
+
+1. **Style Editor fields for the new parts.** Not started. Planned in `src/MuEditor/UI/StyleEditor/LookFields.cpp`:
+   - `OnBonesEntry`:
+     - a choice for `"where"`;
+     - an offsets list (x, y, z as number fields, add and remove) with an "Offset in" choice;
+     - an offset per lightning end in `PairsField`;
+     - Each item sets for the entry's offset.
+   - `ThingFields`:
+     - the angle as three number fields;
+     - `"colorByLevel"` as a combo of the file's color sets, or none;
+     - `"noTarget"` for lightning.
+   - `ChanceFields`: Hits, from 1 to Once in, and Clock among the draws.
+   - `ShapeFields`: a share name for a random.
+   - The file's `"levelColors"` and `"murdererTint"`, through `LookStore::SetEffectParts`, with undo.
+   - Their texts in `Editor.en.resx` and `Editor.de.resx`.
+2. **Docs:** the format above in `docs/effect-data.md` and `docs/item-data.md`.
+3. **Testing:**
+   - a full Release ctest run;
+   - in-game before and after: the held weapons at +0, +3, +5 and +7, a Murderer 2 holder, and the three sticks.
+4. **Pull requests:** a fork pull request for CI, then the upstream one.
+
+After 5a: 5b (worn and linked items), then task 8.
+
 ## Tasks
 
 The design, then the pull requests of L26 and L27:
@@ -712,10 +808,10 @@ The design, then the pull requests of L26 and L27:
    models with the 3 looks of `RenderModelWithoutStyle` (L28), and the
    shines below +3 and the Deadly Staff's glow pass as glow data (L30),
    with the six render styles that carry them (L33).
-6. [ ] Pull request 4, steps 2 and 3: FX1.7c, the 12 looks with things on
-   bones.
+6. [x] Pull request 4, steps 2 and 3: FX1.7c, the 12 looks with things on
+   bones (#1160, merged 2026-11-20).
 7. [ ] Pull request 5: the bone effects of held and worn items (L27), after a
-   survey of their own.
+   survey of their own. In two (L81): 5a the held weapons (built up to its Style Editor fields, see "Where the work stands"), 5b the worn and linked items (not started).
 8. [ ] The end, in the last pull request of the work:
    - move what stays true into `docs/item-data.md` and `docs/effect-data.md`
      (the look format, the Style Editor, the live preview), and point the
