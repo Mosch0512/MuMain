@@ -1272,6 +1272,78 @@ server with original clients (after phases 6 and B).
       new items take their server-only values from a template item.
 
    **B (OpenMU):** steps 2, 3 and 5.
+
+   **Status (2026-11-29):**
+   - **Done:** steps 1 to 4.
+     - Step 1: #861.
+     - Step 2: OpenMU #1288, #1290 and #1321.
+     - Step 3: OpenMU #1345.
+     - Step 4: #907, and #1044 marks a difference as wrong in the client or
+       the server.
+   - **Fixed differences:** of the differences the first real diff showed, the
+     item size is fixed (OpenMU #1413).
+   - **Open: the next difference, `excellentRaisesLevel`, in OpenMU #1480
+     (draft).** The PR's branch is `feat/item-exchange-excellent-level` on
+     Mosch0512/OpenMU, head 40af45ef8, on master 45678e37f, and everything is
+     pushed.
+     - **What it does:** OpenMU's data now follows the original servers
+       (1.00.90, 1.00.93 and the common Season 6 emulator). They never add the
+       excellent +20 to a weapon, shield or armor piece (groups 0 to 11), and
+       they handle the Horn of Fenrir as not excellent.
+     - **How:** a rule, `ExcellentLevelRequirement.RaisesLevel`, sets `false`
+       on every item of groups 0 to 11 with a level requirement and on the
+       Horn of Fenrir. A mandatory update plug-in does the same on existing
+       databases, and the export writes the field when it's `false`.
+     - **Items it covers:** in the Season 6 data, 59 items besides the lucky
+       items:
+       - 46 of level 380: the client's 35, the Phoenix Soul set, and the
+         socket weapons 0/26 to 0/28, 5/20, 5/30 and 5/31;
+       - the Rage Fighter's 12 items of level 1;
+       - the Horn of Fenrir.
+     - **The client's list:** the client's 89 items without the raise (phase
+       2 above) come from the original client's code. That code still adds
+       the raise to the Phoenix Soul set and the socket weapons, and refuses
+       to equip them below 400. Here they need 380, as on the server.
+     - **Left in its review (round 3 on 40af45ef8, no bugs):**
+       1. Decide whether the update stays mandatory, as it now also changes
+          custom items and CODING_RULES rule 4 asks for that choice on
+          purpose:
+          - optional (recommended);
+          - mandatory only for the 59 original items;
+          - as it is.
+       2. Reword its remark: the data *let* every excellent item except the
+          lucky items raise the level.
+       3. A test that the items of groups 0 to 11 without a level requirement
+          keep `true`.
+       4. Optional: imperative subjects for its first two commits, which needs
+          a force push.
+       5. One finding is left out on purpose. It asks to name the Rage
+          Fighter's level 1 sets in the remark, but the client data gives them
+          no level requirement.
+   - **Follow-ups:**
+     - **Client data, after #1480:** set `excellentRaisesLevel: false` on the
+       5 Phoenix Soul items and the 6 socket weapons above. Either with Update
+       from server, or in a small PR.
+     - **Differences for later:**
+       - OpenMU gives the socket armor sets (Eternal Wing to Hades) and some
+         socket weapons and shields (e.g. Frost Mace, Dark Stinger, Crimson
+         Glory) no level requirement, while the client has 380.
+       - OpenMU gives the Rage Fighter's level 1 sets (Sacred Fire, Storm
+         Jahad, Piercing Groove, 7 to 11 / 59 to 61) level 1, while the client
+         has none. For them the export writes `false`, which MuEditor warns
+         about.
+       - Item 8/44 is "Lilium Armor" in OpenMU and "Eternal Wing Armor" in the
+         client.
+   - **Not started:** step 5, OpenMU's import page.
+   - **Related OpenMU work:** the item size fix (OpenMU #1413) can leave an
+     item without a place. For this, OpenMU's waiting items (OpenMU #1475)
+     keep such an item for its character until the inventory has space:
+     - Part 1 is merged (OpenMU #1487).
+     - The quest rewards which don't fit are merged (OpenMU #1491). Its check
+       of the new result values 2 and 3 of the quest completion response (F6
+       0D) with the original 1.04d client was left to the maintainer.
+     - Next are the gifts from a GM or the server owner (OpenMU #1493, not
+       started).
 8. **Data-driven tooltips** (D15), in steps (#815). Done in steps 1–5
    (#813–#836):
    - an item's own lines are its `description`, its names by level its
