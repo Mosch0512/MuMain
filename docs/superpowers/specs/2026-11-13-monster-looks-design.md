@@ -221,6 +221,13 @@ a question below decides otherwise.
 | ML-P17 | Raymond's sword and the Blood Assassins' back are lit from the red channel through `Vector`, a macro that sets one channel after another, so green and blue read the red just set: Raymond's sword is lit `[3, 9, 9]` times the red, the Blood Assassins' back `[0.65, 0.4225, 0.4225]` and its chrome `[1.3, 1.3, 0.52]`. Meant: the light times 3, then times 0.65 and `[2, 1, 0.4]`. The move keeps them with `{"fromRed": ...}`. | `GMEmpireGuardian1.cpp` (Raymond), `GM_PK_Field.cpp` (Blood Assassins) |
 | ML-P18 | The Doppelganger (533) is never tinted by poison, freeze or Blow of Destruction on its maps: their draw hooks skip its body where the tint is set and draw it after the character, in the light without the tint. Fixed before its move (as ML-P7), so the move stays exact: the body hook draws it. | `GMDoppelGanger1.cpp` to `GMDoppelGanger4.cpp` |
 | ML-P19 | The second body pass of a frozen monster (the glow drawn over its blue body) took its light, opacity and texture scroll from whatever the monster's draw hook left on the model, not from the freeze. Hooks that put their light back (Lizard Warrior, Queen Bee, Fire Golem, Poison Golem, Axe Hero, Erohim) got the blue tint; hooks that left a light got that light (Soram 1/1/1, Balgass, Tantallos, the Scout hero). Erohim's and the Death Spirit's hooks set the opacity to 1 partway, so their glow stayed fully opaque while they faded, and the Death Spirit's left its scrolled texture, so its glow moved. Blow of Destruction was not affected: its pass sets its own blue light. Found in review of PR 1 (round 3), after the code was gone, so the move could not keep it and its baseline lines are drawn from the data. **Fixed:** a frozen monster's second pass is drawn in the freeze tint at the monster's opacity and without a scroll (`DrawDebuffPass`), as Blow of Destruction's, for monsters with a look and without one; the recorder's frozen lines equal the Blow of Destruction lines, and a test checks that they do. Visible: the frozen glow of the monsters above is blue, fades with the monster, and the Death Spirit's no longer moves. | `ZzzObject.cpp` (the second pass); the old hooks in `GMHuntingGround.cpp` (Erohim and the Hunting Ground monsters), `GMCrywolf1st.cpp` (Death Spirit) and others |
+| ML-P20 | Mirage (385) stands in Devias and Elbeland but is always drawn plain there: its look (chrome, bright meshes, a scrolling mesh 3) sits in the Cursed Temple's draw hook, which runs only on the Cursed Temple maps, where no Mirage stands. Fixed in PR 2 step 1: Mirage names its look on its entry (ML7). | `w_CursedTemple.cpp` (`MODEL_CURSEDTEMPLE_ENTER_NPC`) |
+| ML-P21 | Dreadfear 439 (the Devil Square one) gets no afterimage: only 360 is checked. | `ZzzCharacter.cpp` (`RenderCharacter`, the afterimage) |
+| ML-P22 | The Kanturu Maya battle decals (Blade Hunter, Twin Tail, Dreadfear) turn alpha blending on and never off. | `GM_Kanturu_1st.cpp`, `GM_Kanturu_2nd.cpp` (`Render*MonsterVisual`) |
+| ML-P23 | The Guardian (285) shares the Guardian Statue's model, so it is drawn only while the siege runs, but only the statue's (283) hidden mesh is driven by the update. | `GMBattleCastle.cpp` |
+| ML-P24 | Molt (68) creates and frees its side hair on every draw. | `ZzzObject.cpp` (`DrawBodyByCode`, `MODEL_MOLT`) |
+| ML-P25 | The Magic Skeleton of Blood Castle 8 (433) is missing from the cloth switch (the monsters design's P13). | `ZzzCharacter.cpp` (`RenderCharacter`) |
+| ML-P26 | The body light set for the Doppelgangers 529 to 533 is never read: only the body parts of a player-shaped monster read it. | `ZzzCharacter.cpp` (`RenderCharacter`) |
 
 ## Target design
 
@@ -393,6 +400,24 @@ with PR 1, the first one that changes code.
 The fixes of ML11 go into the pull request that moves their look. MN9 (the
 monsters' cleanup) follows.
 
+#### Progress (2026-11-29)
+
+Where the work stands, so it can go on from here on any computer.
+
+- **PR 1** is merged: sven-n/MuMain#1173 (`c361a3541`, 2026-11-22), fork CI PR Mosch0512/MuMain#180.
+- **PR 2** goes on on the branch `feat/monster-looks-pr2` (from upstream main). A first round of PR 2 work (9 commits on `feat/monster-looks-draw-blocks`, from `c361a3541`) was never pushed and stays on the first computer; if it comes back it is rebased onto this branch (main moved on by 126 commits to `ea9fd2965`, but `ZzzObject.cpp`, the map hooks and the monster and look data are unchanged and `ZzzCharacter.cpp` changed little, so it should rebase cleanly), otherwise steps 1 to 3 below are done again. PR 2 moves in seven steps, each as: record the old code's draws for its monsters, write the looks, compare, delete the code, fix the problems found in commits of their own:
+  1. *Done on the first computer:* four draw cases that drew as the default dropped (the Chaos Castle knights and elves, Moss and Zyro, Christine, Julia), and 29 cases that need only PR 1's layers moved: in `Draw_RenderObject` the Master Assassin, the Snowmen, Titus, Lugard, the reward chests, the Fire Flame Ghost, Raul, Tercia and David, Bolo; Raklion's Ice Walker, Coolutins, Mammoths and Iron Knights; the Cursed Temple's statues, baskets, Elder, lightning and ice spirits and Mirage; Elpis, the Canon Trap, Marce and the Werewolf. ML-P20 fixed. The Elder's hook draws two glows and lets the default draw his body, which holds his other meshes: kept so, not a problem.
+  2. *Done on the first computer:* map variants (ML7). The Ice Queen's Devil Square blue is a map variant (blue only without a tinting debuff, as the debuff's tint replaced the code's), the Totem Golem names `goneWhenDying` and Elbeland's case goes. Heaven's dragon tint stays code: it is for Heaven's flying dragons (boids), which borrow the dragon monsters' model, not for a monster. Bahamut's Hellas check stays: it separates the Hellas decoration from the Atlans monsters. Kato's chrome overlay (Empire Guardian 3, drawn after the weapons) moves with step 5.
+  3. *Started:* blends. `darken` (subtract) and `onTop` (no depth test) are in the format already. A layer field `"wave": true` (`RENDER_WAVE`) was added and Queen Rainer's veil moved (first computer). Open: Q-ML12, the Doppelganger player copies. The Schriker and the Illusion of Kundun (wave with the Hellas outline) move with step 5.
+  4. Shadow: a shadow that leaves out meshes (the Archangel's wings, Dreadfear, Gayion) and the no-shadow list of `RenderCharacter` into data (ML-P4, the Gates to Kalima 2 to 7). The map-wide rules (Heaven, Hellas, the Maya scene) stay code.
+  5. `alsoDraw`: shells (the Hellas monsters' outline under the defense buffs, Kundun's ghost), the afterimage (Dreadfear, ML-P21), models at bones (the Red Dragon's head and princess, the Statue of Saint's weapons, the Slingshot's stone), copies (the Spider Eggs), the Phoenix of Darkness' second model and enlarged copies, per-model selection outline meshes, Kato's overlay; the Hellas bodies (Death Angel, Blood Soldier, Aegis, Necron, Death and Rogue Centurion, Schriker, Illusion of Kundun) with them.
+  6. Decals: the Archangel's ring, the Wolf Altars (ML-P6), the Santas' auroras, the Kanturu Maya rings (a state variant, ML-P22), the Battle Castle auroras.
+  7. Texture frames and states: the Battle Castle shield, the Hydra's slot texture, the siege (Guardian Statue and Guardian, ML-P23), the Life Stone's build step, Selupan's pattern, time since spawn (Statue of Saint), `LifeTime` (Kundun), opacity by frame (the Cursed Santa, the Shadow family dying), the origin offsets (Castle Gate, Statue of Saint; ML-P5), the Ice and Dark Giants (texture with chrome flags, hidden while dying).
+
+  Left for PR 5: cloth (the Magic Skeleton with ML-P25, the Crust family, Omega Wing, Destler, the Phoenix) and Molt's hair (ML-P24). Stays code: `RENDER_EXTRA` for the weapons in monster hands, the Crywolf NPC hide buff.
+- **How a step is done.** The monster draw recorder (`tests/monsters/test_monster_look_recorder.cpp`): `MU_MONSTER_LOOK_WRITE=<numbers>` records the numbers as their old code draws them (`MU_MONSTER_LOOK_MAP=<map>` adds a map for numbers the data places on none, as the Cursed Temple's on map 45); `MU_MONSTER_LOOK_COMPARE=<numbers>` compares looks and old code exactly; the baseline test allows rounding (a 0.0001 grid). A case that came before the frozen second pass had none, so its frozen and Blow of Destruction lines are the data's (ML-P19). The recorder loads the code's textures of the moved looks at their slots (`BasicTextures` in `tests/monsters/MonsterLookRecorder.cpp`). The files are written in their writers' key order: in `Models.json` `renderStyle` after `animations`, `headBone` and `noneBlendMeshes`; in `Monsters.json` `mapVariants` after `soundSet`, `renderStyle` after `scale` and `outline`.
+- **Next:** answer Q-ML12, then redo or bring back steps 1 to 3, then steps 4 to 7, then the fork CI PR and the upstream PR 2.
+
 ## Open questions
 
 Asked one at a time, each with a mockup of the data and the editor, and
@@ -412,14 +437,15 @@ answered here as decisions.
 | Q-ML9 | *Answered: ML10.* The editor. |
 | Q-ML10 | *Answered: ML11.* Which problems are fixed. |
 | Q-ML11 | **The pull requests.** Proposed in section 9 of the target design; the owner may merge or reorder steps in the review of this document. |
+| Q-ML12 | **The Doppelganger player copies (PR 2 step 3).** The six player-shaped Doppelgangers (534 to 539: Elf, Knight, Wizard, Magic Gladiator, Dark Lord with its Dark Horse, Summoner) draw their body parts and held weapons with `RENDER_DOPPELGANGER`: plain in blue light (0.5, 0.7, 1) on arena 65, glowing (`RENDER_BRIGHT`) in red light (1, 0.3, 0.1) that fades while they die on arenas 66 to 68. A map check in `RenderCharacter` (the body light, the parts) and `RenderLinkObject` (the weapons) picks it, and `Draw_RenderObject` picks the Dark Horse's (SubType 1). Monster looks don't reach body parts. Options: A, a `partsDrawing` setup field (blend, glow, light, fades while dying) on the six entries, with a map variant for 65 (recommended); B, a render style that also draws the parts and weapons, combined with each item's own look; C, leave it in code until the player-model work or MN9. Not answered yet. |
 
 ## Tasks
 
 1. ~~Answer Q-ML1 to Q-ML10 and write the decisions~~ (ML1 to ML11).
 2. ~~Write the target design~~ (sections 1 to 9).
 3. ~~Link this document from the roadmap and the monsters design's MN8 row.~~
-4. The design as a docs pull request, reviewed before code (pull request 0),
-   with Q-ML11 settled in its review.
-5. Pull requests 1 to 6.
+4. ~~The design as a docs pull request~~: it went in with pull request 1
+   (the owner, 2026-11-15).
+5. Pull requests 1 to 6: 1 merged (#1173), 2 in progress (section 9, Progress).
 6. Last: what stays true into `docs/monster-data.md` and
    `docs/effect-data.md`; this document deleted.
