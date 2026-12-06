@@ -46,12 +46,12 @@ float DitherNoise(float2 pixel)
 float4 main(FSInput input) : SV_Target
 {
     const float2 uv = input.pos.xy * inverseTargetSize;
-    float4 color = scene.Sample(sceneSampler, uv);
+    float4 color = scene.SampleLevel(sceneSampler, uv, 0);
     if (ambientOcclusionStrength > 0.0)
         color.rgb *= AmbientOcclusion(uv);
     float3 glow = 0.0;
     if (bloomScale > 0.0)
-        glow = bloom.Sample(bloomSampler, uv).rgb * bloomScale;
+        glow = bloom.SampleLevel(bloomSampler, uv, 0).rgb * bloomScale;
     color.rgb = SceneToGradedDisplay(color.rgb, glow);
     if (styleParameters.w > 0.0)
         color.rgb = PlayerStyle(color.rgb);
@@ -64,10 +64,11 @@ float4 main(FSInput input) : SV_Target
 // light, not surface: where the bloom source holds it, the occlusion fades out.
 float AmbientOcclusion(float2 uv)
 {
-    float visibility = ambientOcclusion.Sample(ambientOcclusionSampler, uv).r;
+    float visibility = ambientOcclusion.SampleLevel(ambientOcclusionSampler, uv, 0).r;
     if (ambientOcclusionEffects > 0.0)
     {
-        const float effectLight = dot(bloomSource.Sample(bloomSourceSampler, uv).rgb, float3(0.2126, 0.7152, 0.0722));
+        const float3 effect = bloomSource.SampleLevel(bloomSourceSampler, uv, 0).rgb;
+        const float effectLight = dot(effect, float3(0.2126, 0.7152, 0.0722));
         visibility = lerp(visibility, 1.0, saturate(effectLight * 4.0));
     }
     return max(1.0 - (1.0 - visibility) * ambientOcclusionStrength, 0.0);

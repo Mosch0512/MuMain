@@ -23,8 +23,8 @@ float3 Grade(float3 color)
     const float x = (color.r * lastEntry + 0.5) / (kGradingSize * kGradingSize);
     const float y = (color.g * lastEntry + 0.5) / kGradingSize;
     const float sliceWidth = 1.0 / kGradingSize;
-    const float3 lower = grading.Sample(gradingSampler, float2(x + lowerSlice * sliceWidth, y)).rgb;
-    const float3 upper = grading.Sample(gradingSampler, float2(x + upperSlice * sliceWidth, y)).rgb;
+    const float3 lower = grading.SampleLevel(gradingSampler, float2(x + lowerSlice * sliceWidth, y), 0).rgb;
+    const float3 upper = grading.SampleLevel(gradingSampler, float2(x + upperSlice * sliceWidth, y), 0).rgb;
     return lerp(lower, upper, sliceBlend);
 }
 

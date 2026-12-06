@@ -28,10 +28,10 @@ float3 Finite(float3 value)
 float4 main(FSInput input) : SV_Target
 {
     const float2 halfTexel = sourceTexelSize * 0.5;
-    float3 sum = Finite(source.Sample(linearSampler, input.uv).rgb) * kCentreWeight;
-    sum += Finite(source.Sample(linearSampler, input.uv - halfTexel).rgb);
-    sum += Finite(source.Sample(linearSampler, input.uv + halfTexel).rgb);
-    sum += Finite(source.Sample(linearSampler, input.uv + float2(halfTexel.x, -halfTexel.y)).rgb);
-    sum += Finite(source.Sample(linearSampler, input.uv - float2(halfTexel.x, -halfTexel.y)).rgb);
+    float3 sum = Finite(source.SampleLevel(linearSampler, input.uv, 0).rgb) * kCentreWeight;
+    sum += Finite(source.SampleLevel(linearSampler, input.uv - halfTexel, 0).rgb);
+    sum += Finite(source.SampleLevel(linearSampler, input.uv + halfTexel, 0).rgb);
+    sum += Finite(source.SampleLevel(linearSampler, input.uv + float2(halfTexel.x, -halfTexel.y), 0).rgb);
+    sum += Finite(source.SampleLevel(linearSampler, input.uv - float2(halfTexel.x, -halfTexel.y), 0).rgb);
     return float4(sum / kTotalWeight, 1.0);
 }

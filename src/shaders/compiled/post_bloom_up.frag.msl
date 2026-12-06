@@ -1,7 +1,15 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
 #include <metal_stdlib>
 #include <simd/simd.h>
 
 using namespace metal;
+
+struct FSInput
+{
+    float4 pos;
+    float2 uv;
+};
 
 struct BloomUniforms
 {
@@ -20,12 +28,30 @@ struct main0_in
     float2 input_uv [[user(locn0)]];
 };
 
-fragment main0_out main0(main0_in in [[stage_in]], constant BloomUniforms& _19 [[buffer(0)]], texture2d<float> source [[texture(0)]], sampler linearSampler [[sampler(0)]])
+static inline __attribute__((always_inline))
+float4 _main(thread const FSInput& _input, constant BloomUniforms& _19, texture2d<float> source, sampler linearSampler)
+{
+    float2 halfTexel = _19.sourceTexelSize * 0.5;
+    float2 uv = _input.uv;
+    float3 sum = source.sample(linearSampler, (uv + float2((-halfTexel.x) * 2.0, 0.0)), level(0.0)).xyz;
+    sum += source.sample(linearSampler, (uv + float2(halfTexel.x * 2.0, 0.0)), level(0.0)).xyz;
+    sum += source.sample(linearSampler, (uv + float2(0.0, (-halfTexel.y) * 2.0)), level(0.0)).xyz;
+    sum += source.sample(linearSampler, (uv + float2(0.0, halfTexel.y * 2.0)), level(0.0)).xyz;
+    sum += (source.sample(linearSampler, (uv + float2(-halfTexel.x, -halfTexel.y)), level(0.0)).xyz * 2.0);
+    sum += (source.sample(linearSampler, (uv + float2(halfTexel.x, -halfTexel.y)), level(0.0)).xyz * 2.0);
+    sum += (source.sample(linearSampler, (uv + float2(-halfTexel.x, halfTexel.y)), level(0.0)).xyz * 2.0);
+    sum += (source.sample(linearSampler, (uv + float2(halfTexel.x, halfTexel.y)), level(0.0)).xyz * 2.0);
+    return float4((sum / float3(12.0)) * _19.levelWeight, 1.0);
+}
+
+fragment main0_out main0(main0_in in [[stage_in]], constant BloomUniforms& _19 [[buffer(0)]], texture2d<float> source [[texture(0)]], sampler linearSampler [[sampler(0)]], float4 gl_FragCoord [[position]])
 {
     main0_out out = {};
-    float2 _200 = _19.sourceTexelSize * 0.5;
-    float3 _324 = ((((((((source.sample(linearSampler, (in.input_uv + float2(_200.x * (-2.0), 0.0))).xyz + source.sample(linearSampler, (in.input_uv + float2(_200.x * 2.0, 0.0))).xyz) + source.sample(linearSampler, (in.input_uv + float2(0.0, _200.y * (-2.0)))).xyz) + source.sample(linearSampler, (in.input_uv + float2(0.0, _200.y * 2.0))).xyz) + (source.sample(linearSampler, (in.input_uv + float2(-_200.x, -_200.y))).xyz * 2.0)) + (source.sample(linearSampler, (in.input_uv + float2(_200.x, -_200.y))).xyz * 2.0)) + (source.sample(linearSampler, (in.input_uv + float2(-_200.x, _200.y))).xyz * 2.0)) + (source.sample(linearSampler, (in.input_uv + _200)).xyz * 2.0)) * float3(0.083333335816860198974609375)) * _19.levelWeight;
-    out._entryPointOutput = float4(_324, 1.0);
+    FSInput _input;
+    _input.pos = gl_FragCoord;
+    _input.uv = in.input_uv;
+    FSInput param = _input;
+    out._entryPointOutput = _main(param, _19, source, linearSampler);
     return out;
 }
 
