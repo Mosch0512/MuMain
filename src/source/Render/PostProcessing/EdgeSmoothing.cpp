@@ -22,7 +22,6 @@ mu::PostProcessingLook CompositedLook(bool postProcessing, const mu::PostProcess
     mu::PostProcessingLook neutral = look;
     neutral.bloomStrength = 0.0f;
     neutral.gradingStrength = 0.0f;
-    neutral.ambientOcclusionStrength = 0.0f;
     return neutral;
 }
 

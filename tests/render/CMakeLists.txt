@@ -120,6 +120,8 @@ mu_add_test(
         test_render_scale.cpp
         test_frame_extension.cpp
         test_frame_description.cpp
+        test_ambient_occlusion.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/Render/Lighting/AmbientOcclusionPlan.cpp
         ${CMAKE_SOURCE_DIR}/src/source/Render/PostProcessing/BloomSource.cpp
         ${CMAKE_SOURCE_DIR}/src/source/Render/Renderer/FrameExtension.cpp
         ${CMAKE_SOURCE_DIR}/src/source/Render/Renderer/FrameDescription.cpp

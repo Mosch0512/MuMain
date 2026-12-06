@@ -82,7 +82,8 @@ enum class SunCoverage : std::uint32_t
     return IsSolidWorldDraw(draw) || blendedPart;
 }
 
-// What a multisampled frame replays for ambient occlusion: every solid draw, whichever casts a shadow.
+// What a multisampled frame replays into the scene depth a frame extension reads: every solid draw, whichever casts
+// a shadow.
 [[nodiscard]] constexpr bool WritesSceneDepth(const DrawTraits& draw)
 {
     return IsSolidWorldDraw(draw);

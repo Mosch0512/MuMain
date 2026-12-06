@@ -4,7 +4,7 @@
 
 namespace
 {
-constexpr mu::PostProcessingLook AuthoredLook{1.0f, 0.4f, 0.8f, 0.6f, 75.0f};
+constexpr mu::PostProcessingLook AuthoredLook{1.0f, 0.4f, 0.8f};
 } // namespace
 
 TEST_CASE("edge smoothing alone still takes the post-processed frame [render][edge-smoothing]")
@@ -22,16 +22,13 @@ TEST_CASE("with post-processing on, the composite keeps the authored look [rende
     CHECK(look.bloomStrength == AuthoredLook.bloomStrength);
     CHECK(look.bloomLevelFalloff == AuthoredLook.bloomLevelFalloff);
     CHECK(look.gradingStrength == AuthoredLook.gradingStrength);
-    CHECK(look.ambientOcclusionStrength == AuthoredLook.ambientOcclusionStrength);
-    CHECK(look.ambientOcclusionRadius == AuthoredLook.ambientOcclusionRadius);
 }
 
-TEST_CASE("with only edge smoothing on, the composite adds no bloom, grading or occlusion [render][edge-smoothing]")
+TEST_CASE("with only edge smoothing on, the composite adds no bloom or grading [render][edge-smoothing]")
 {
     const mu::PostProcessingLook look = Render::PostProcessing::CompositedLook(false, AuthoredLook);
     CHECK(look.bloomStrength == 0.0f);
     CHECK(look.gradingStrength == 0.0f);
-    CHECK(look.ambientOcclusionStrength == 0.0f);
 }
 
 TEST_CASE("$fxaa accepts on and off [render][edge-smoothing]")

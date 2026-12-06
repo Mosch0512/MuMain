@@ -41,7 +41,6 @@
 #include "QuadTopology.h"
 #include "RangeAllocator.h"
 #include "SdlGpuPixelFormat.h"
-#include "SdlGpuAmbientOcclusion.h"
 #include "SdlGpuUiModelAtlas.h"
 #include "UiModelAtlasLayout.h"
 #include "SdlGpuFinalPasses.h"
@@ -1471,9 +1470,6 @@ static SDL_GPUShader* s_vertShaderPostFullscreen = nullptr; // post_fullscreen.v
 static SDL_GPUShader* s_fragShaderBloomDown = nullptr;      // post_bloom_down.frag
 static SDL_GPUShader* s_fragShaderBloomUp = nullptr;        // post_bloom_up.frag
 static SDL_GPUShader* s_fragShaderComposite = nullptr;      // post_composite.frag
-static SDL_GPUShader* s_fragShaderAmbientOcclusion = nullptr;     // post_ao.frag
-static SDL_GPUShader* s_fragShaderAmbientOcclusionBlur = nullptr; // post_ao_blur.frag
-static SDL_GPUShader* s_fragShaderAmbientOcclusionUpsample = nullptr; // post_ao_upsample.frag
 static SDL_GPUShader* s_fragShaderFxaa = nullptr;                 // post_fxaa.frag
 static SDL_GPUShader* s_fragShaderFsrEasu = nullptr;              // post_fsr_easu.frag
 static SDL_GPUShader* s_fragShaderFsrRcas = nullptr;              // post_fsr_rcas.frag
@@ -1511,8 +1507,6 @@ static std::array<ShaderVariantSlot, 5> s_shaderVariantSlots{{
 static bool s_shaderVariantReady = false;
 // The variant whose shaders were loaded: a frame draws with it only while its extension still names it.
 static std::string s_loadedShaderVariant;
-// The scene's ambient occlusion (one sample only), and the scene's projection it reconstructs from.
-static mu::SdlGpuAmbientOcclusion s_ambientOcclusion;
 // What the frame extensions' passes needed, asked at the end of the last frame (mu::FrameNeedsFor).
 static mu::FrameNeeds s_extensionNeedsAsked{};
 // This frame ran the frame extensions' passes after the scene.
@@ -1533,7 +1527,6 @@ static std::vector<UiModelCell> s_uiModelCells;
 static std::optional<UiModelCell> s_openUiModel;
 // The viewport the last recorded SetViewport command applies, in swapchain pixels.
 static SDL_GPUViewport s_recordedViewport{};
-static float s_sceneProjection[16]{};
 // The camera this frame's scene is drawn with, for the frame extensions' passes.
 static mu::SceneCamera s_sceneCamera;
 // SetSceneLighting ran this frame: without it the camera and lighting above are an earlier frame's.
@@ -1586,7 +1579,7 @@ struct SizedDepthTexture
     SDL_GPUSampleCount sampleCount = SDL_GPU_SAMPLECOUNT_1;
 };
 // The scene's depth while it is drawn at the render size: with the frame's samples, and with one for
-// the ambient occlusion of a multisampled frame.
+// the scene depth a frame extension reads from a multisampled frame.
 static SizedDepthTexture s_scaledSceneDepth;
 static SizedDepthTexture s_scaledSingleSampleDepth;
 // The depth of a single-sample pass at the frame's size while the frame's own depth is multisampled.
@@ -2505,7 +2498,6 @@ public:
         {
             extension->ReleaseResources();
         }
-        s_ambientOcclusion.Release();
         s_uiModelAtlas.Release();
         for (auto& [id, view] : s_renderTargetViews)
         {
@@ -2840,9 +2832,6 @@ public:
         capabilities.hdrScenePipelines = !s_hdrScenePipelines.empty() && !failed.hdrScenePipelines;
         capabilities.enhancedLighting = s_enhancedLightingAvailable;
         capabilities.bloom = !failed.bloom;
-        capabilities.ambientOcclusion = s_ambientOcclusion.IsAvailable() &&
-                                        (!IsMultisampled() || (s_sceneDepthPipelines[0] && s_sceneDepthPipelines[1])) &&
-                                        !failed.ambientOcclusion;
         capabilities.sceneDepth =
             (!IsMultisampled() || (s_sceneDepthPipelines[0] && s_sceneDepthPipelines[1])) && !failed.sceneDepth;
         capabilities.sunShadows =
@@ -2883,11 +2872,6 @@ public:
         {
             return unallocatable(failed.bloom, "bloom");
         }
-        if (frame.ambientOcclusion &&
-            (!s_ambientOcclusion.EnsureTargets(TargetSize(frame.sceneSize)) || !PrepareSceneDepth(frame)))
-        {
-            return unallocatable(failed.ambientOcclusion, "ambient occlusion");
-        }
         if (frame.sceneDepth && !PrepareSceneDepth(frame))
         {
             return unallocatable(failed.sceneDepth, "the scene depth");
@@ -2924,8 +2908,7 @@ public:
                                              mu::GetSdlGpuSampleCount(s_sampleCount).value_or(SDL_GPU_SAMPLECOUNT_1));
     }
 
-    // The single-sample depth ambient occlusion and the frame extensions read, drawn again while the scene is
-    // multisampled.
+    // The single-sample depth the frame extensions read, drawn again while the scene is multisampled.
     [[nodiscard]] static bool PrepareSceneDepth(const mu::FrameDescription& frame)
     {
         if (!IsMultisampled())
@@ -2946,8 +2929,6 @@ public:
     // Passes `frame` does not run free their targets.
     static void ReleaseUnusedFrameResources(const mu::FrameDescription& frame)
     {
-        if (!frame.ambientOcclusion)
-            s_ambientOcclusion.ReleaseTargets();
         if (!frame.bloomSource)
             s_postProcessing.ReleaseBloomTargets();
         if (!RunsFinalPasses(frame))
@@ -3614,13 +3595,6 @@ public:
                                              compositeLayers};
             mu::RenderAfterSceneFor(passContext, mu::FrameExtensions());
             s_scenePassesRan = true;
-        }
-        // The look's own ambient occlusion, unless an extension gave the composite one.
-        if (s_frame.ambientOcclusion && sceneDepth && !compositeLayers.Occlusion())
-        {
-            compositeLayers.FillOcclusion(s_ambientOcclusion.Render(s_cmdBuf, sceneDepth, TargetSize(s_frame.sceneSize),
-                                                                    s_sceneProjection, look.ambientOcclusionRadius),
-                                          look.ambientOcclusionStrength);
         }
         const mu::SdlGpuCompositeOcclusion occlusion{compositeLayers.Occlusion(), compositeLayers.OcclusionStrength()};
         s_replayTargetSize = {};
@@ -6252,9 +6226,8 @@ public:
         // The scene sets its lighting right after its camera, so the model-view is the view and the
         // projection the scene's.
         m_worldFromViewMatrix = glm::inverse(m_modelViewMatrix);
-        std::memcpy(s_sceneProjection, glm::value_ptr(m_projMatrix), sizeof(s_sceneProjection));
         const glm::mat4 viewProjection = m_projMatrix * m_modelViewMatrix;
-        std::memcpy(s_sceneCamera.projection.data(), s_sceneProjection, sizeof(s_sceneProjection));
+        std::memcpy(s_sceneCamera.projection.data(), glm::value_ptr(m_projMatrix), sizeof(s_sceneCamera.projection));
         std::memcpy(s_sceneCamera.view.data(), glm::value_ptr(m_modelViewMatrix), sizeof(s_sceneCamera.view));
         std::memcpy(s_sceneCamera.viewProjection.data(), glm::value_ptr(viewProjection),
                     sizeof(s_sceneCamera.viewProjection));
@@ -6882,16 +6855,9 @@ private:
             createShader("post_bloom_down", "frag", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0, 1, /*fatal=*/false);
         s_fragShaderBloomUp =
             createShader("post_bloom_up", "frag", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0, 1, /*fatal=*/false);
-        // The composite also reads the ambient occlusion and the bloom source (t3, t4).
+        // The composite also reads a frame extension's occlusion and the bloom source (t3, t4).
         s_fragShaderComposite =
             createShader("post_composite", "frag", SDL_GPU_SHADERSTAGE_FRAGMENT, 5, 0, 1, /*fatal=*/false);
-        // Ambient occlusion: the depth (t0), for the blur and the upsample the occlusion (t1); AmbientOcclusion (b0).
-        s_fragShaderAmbientOcclusion =
-            createShader("post_ao", "frag", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0, 1, /*fatal=*/false);
-        s_fragShaderAmbientOcclusionBlur =
-            createShader("post_ao_blur", "frag", SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 0, 1, /*fatal=*/false);
-        s_fragShaderAmbientOcclusionUpsample =
-            createShader("post_ao_upsample", "frag", SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 0, 1, /*fatal=*/false);
         // Edge smoothing: the processed image (t0) and FxaaUniforms (b0).
         s_fragShaderFxaa = createShader("post_fxaa", "frag", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0, 1, /*fatal=*/false);
         // FSR 1 upscale and sharpening: the image (t0) and EasuUniforms or RcasUniforms (b0).
@@ -7158,8 +7124,7 @@ private:
         }
         for (SDL_GPUShader** shader :
              {&s_vertShaderWorldLit, &s_fragShaderWorldLit, &s_fragShaderShadowMask, &s_vertShaderPostFullscreen,
-              &s_fragShaderBloomDown, &s_fragShaderBloomUp, &s_fragShaderComposite, &s_fragShaderAmbientOcclusion,
-              &s_fragShaderAmbientOcclusionBlur, &s_fragShaderAmbientOcclusionUpsample, &s_fragShaderFxaa,
+              &s_fragShaderBloomDown, &s_fragShaderBloomUp, &s_fragShaderComposite, &s_fragShaderFxaa,
               &s_fragShaderFsrEasu, &s_fragShaderFsrRcas, &s_fragShaderSunDepth, &s_fragShaderUiModelResolve,
               &s_fragShaderUiModelCoverage})
         {
@@ -8329,9 +8294,6 @@ private:
                                              mu::GetSdlGpuSampleCount(s_sampleCount).value_or(SDL_GPU_SAMPLECOUNT_1));
         mu::log::Get("render")->info("SDL_gpu -- post-processing {} at {}x", created ? "available" : "unavailable",
                                      s_sampleCount);
-        (void)s_ambientOcclusion.CreatePipelines(s_device, {s_vertShaderPostFullscreen, s_fragShaderAmbientOcclusion,
-                                                            s_fragShaderAmbientOcclusionBlur,
-                                                            s_fragShaderAmbientOcclusionUpsample});
         (void)s_uiModelAtlas.CreatePipeline(s_device, s_vertShaderPostFullscreen, s_fragShaderUiModelResolve,
                                             ShaderVariantOf(&s_fragShaderUiModelResolve), s_fragShaderUiModelCoverage,
                                             mu::GetSdlGpuSampleCount(s_sampleCount).value_or(SDL_GPU_SAMPLECOUNT_1));

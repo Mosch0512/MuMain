@@ -88,7 +88,7 @@ struct SceneCamera
 class CompositeLayers
 {
 public:
-    // An ambient occlusion multiplied into the whole scene at `strength` (0 to 1), in place of the look's own. It
+    // An ambient occlusion multiplied into the whole scene at `strength` (0 to 1). It
     // fades on additive light when the frame drew the bloom source (FrameNeeds::bloomSource).
     bool FillOcclusion(SDL_GPUTexture* occlusion, float strength)
     {

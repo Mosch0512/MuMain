@@ -304,8 +304,15 @@ require_source("${renderer_source}"
     "the composite's occlusion must be the layer at its own strength")
 require_order("const mu::SdlGpuCompositeOcclusion occlusion{" "RunFinalPasses(look, occlusion)"
     "the final passes must composite the occlusion layer")
-require_source("${renderer_source}" "if \\(!compositeLayers\\.Occlusion\\(\\)\\)|&& !compositeLayers\\.Occlusion\\(\\)\\)"
-    "the look's own ambient occlusion must only fill a layer no extension filled")
+# The ambient occlusion is a frame extension (Render::Lighting::AmbientOcclusion): the core neither draws it nor
+# loads its shaders, and the composite's occlusion comes only from the extensions' layer.
+foreach(core_occlusion IN ITEMS "SdlGpuAmbientOcclusion" "\"post_ao\"" "\"post_ao_blur\"" "\"post_ao_upsample\""
+        "ambientOcclusion")
+    string(FIND "${renderer_source}" "${core_occlusion}" core_occlusion_position)
+    if(NOT core_occlusion_position EQUAL -1)
+        message(FATAL_ERROR "the renderer core must not draw the ambient occlusion itself (${core_occlusion})")
+    endif()
+endforeach()
 require_source("${renderer_source}"
     "if \\(!s_scenePassesRan\\)[ \t\r\n]*\\{[ \t\r\n]*mu::FrameWithoutSceneFor\\(mu::FrameExtensions\\(\\)\\);"
     "a frame without the scene's passes must tell the extensions")

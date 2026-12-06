@@ -22,9 +22,6 @@ struct PostProcessingLook
     float bloomStrength = 0.0f;
     float bloomLevelFalloff = 0.5f;
     float gradingStrength = 1.0f;
-    // Ambient occlusion: how much it darkens (0: none) and how far it looks, in world units.
-    float ambientOcclusionStrength = 0.0f;
-    float ambientOcclusionRadius = 60.0f;
     // The player's style (Render::PostProcessing::StyleParameters); the default changes nothing.
     std::array<float, 4> style{1.0f, 0.0f, 1.0f, 0.0f};
 
@@ -42,8 +39,8 @@ struct FrameRequest
     int renderScalePercent = Render::PostProcessing::MaxRenderScalePercent;
     int sharpnessPercent = Render::PostProcessing::MinSharpnessPercent;
     bool enhancedLighting = false;
-    // The look's post-processing values: the frame decides bloom and ambient occlusion from their
-    // strengths and draws with these values, whatever is submitted while it is recorded.
+    // The look's post-processing values: the frame decides bloom from its
+    // strength and draws with these values, whatever is submitted while it is recorded.
     PostProcessingLook look;
     // The sun shadow map's size the last scene lighting asked for; 0 for none.
     std::uint32_t sunShadowResolution = 0u;
@@ -69,7 +66,6 @@ struct FrameCapabilities
     bool hdrScenePipelines = false; // the HDR twins of the scene pipelines
     bool enhancedLighting = false;
     bool bloom = false;
-    bool ambientOcclusion = false;
     bool sceneDepth = false; // a single-sample scene depth: the scene's own, or its depth-only replay when multisampled
     bool sunShadows = false;
     bool uiModelAtlas = false;  // the atlas and its tone-map pass
@@ -83,7 +79,7 @@ struct FrameDescription
     Render::PostProcessing::FrameSize sceneSize;
     // The scene is drawn into the scene texture and composited.
     bool postProcessed = false;
-    // The composite applies the look (bloom, grading, ambient occlusion); false while only final passes
+    // The composite applies the look (bloom, grading, the frame extensions' layers); false while only final passes
     // take the frame.
     bool compositeLook = false;
     // The scene is drawn in the HDR format: the frame is post-processed, post-processing or an
@@ -96,13 +92,14 @@ struct FrameDescription
     bool enhancedLighting = false;
     // The composite adds the blurred bloom.
     bool bloom = false;
-    // The scene's additive draws are drawn again into the bloom source: for the bloom, and for the
-    // ambient occlusion, which leaves that light alone (the frame extensions' too, FrameNeeds::bloomSource).
+    // The scene's additive draws are drawn again into the bloom source: for the bloom, and for a frame extension's
+    // composite layer that leaves that light alone (FrameNeeds::bloomSource).
     bool bloomSource = false;
-    bool ambientOcclusion = false;
-    // The scene's solid draws' depth, single sample at the scene's size, drawn after the scene pass for the passes
-    // that read it (the ambient occlusion, the frame extensions'), with or without MSAA.
+    // The scene's solid draws' depth, single sample at the scene's size, drawn after the scene pass for the frame
+    // extensions' passes that read it, with or without MSAA.
     bool sceneDepth = false;
+    // The scene depth can be drawn this frame for a frame extension that asks for it (FrameNeeds::sceneDepth).
+    bool sceneDepthAvailable = false;
     // The sun shadow map drawn this frame and its size a side; 0 for none.
     std::uint32_t sunShadowResolution = 0u;
     // Models drawn for the UI (inventory items) are drawn into the HDR atlas and tone mapped like the

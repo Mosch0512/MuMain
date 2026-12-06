@@ -36,15 +36,10 @@ FrameDescription ResolveFrame(const FrameRequest& request, const FrameCapabiliti
     frame.shaderVariant = frame.hdrScene && request.shaderVariant && capabilities.shaderVariant;
 
     const bool look = frame.postProcessed && frame.compositeLook;
-    // The occlusion view shows what the ambient occlusion pass makes, so that pass runs for it too.
-    const bool occlusionDrawn = frame.view == PostProcessingView::Scene || frame.view == PostProcessingView::Occlusion;
     frame.bloom = look && request.look.bloomStrength > 0.0f && capabilities.bloom;
-    frame.ambientOcclusion =
-        look && occlusionDrawn && request.look.ambientOcclusionStrength > 0.0f && capabilities.ambientOcclusion;
-    frame.sceneDepth =
-        frame.ambientOcclusion || (frame.postProcessed && request.extensionSceneDepth && capabilities.sceneDepth);
-    frame.bloomSource = capabilities.bloom && (frame.bloom || frame.ambientOcclusion ||
-                                               (frame.postProcessed && request.extensionBloomSource));
+    frame.sceneDepthAvailable = frame.postProcessed && capabilities.sceneDepth;
+    frame.sceneDepth = frame.sceneDepthAvailable && request.extensionSceneDepth;
+    frame.bloomSource = capabilities.bloom && (frame.bloom || (frame.postProcessed && request.extensionBloomSource));
     frame.uiModelAtlas = frame.hdrScene && frame.view == PostProcessingView::Scene && capabilities.uiModelAtlas;
     frame.sunShadowResolution = frame.enhancedLighting && capabilities.sunShadows ? request.sunShadowResolution : 0u;
     return frame;
