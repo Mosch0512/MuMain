@@ -194,6 +194,9 @@ Add each new document to
 and tooltips, keeping native dispatch order consistent with the document. The table is the source
 of truth for numeric depths; scene policies are defined in
 [`RmlStackingOrder.h`](../../src/source/UI/RmlBridge/RmlStackingOrder.h).
+Code built on top of the client lists the documents it loads itself through a UI extension's
+`DocumentPlacements()` ([`UiExtension.h`](../../src/source/UI/Core/UiExtension.h)), looked up
+after the table, so it never moves a document the client places.
 
 RmlUi sorts documents by `z-index`. Show/focus order and
 `SyncDocumentVisibilityInFront()`/`Behind()` affect documents at equal depth; they do not raise a

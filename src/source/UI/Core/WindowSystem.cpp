@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "UI/Core/WindowSystem.h"
 #include "UI/Dialogs/MessageBox.h"
+#include "UI/Core/UiExtension.h"
 #include "UI/RmlBridge/RmlTheme.h"
 #include "UI/Scaling/UITransform.h"
 
@@ -153,6 +154,7 @@ bool CSystem::Create()
     if (g_MessageBox->Create(m_pNewUIMng) == false)
         return false;
 
+    mu::ui::NotifyWindowSystemCreated();
     return true;
 }
 
@@ -164,6 +166,7 @@ void CSystem::Release()
     }
 
     UnloadMainSceneInterface();
+    mu::ui::NotifyWindowSystemReleased();
     UI::Items::ReleaseCursorItemLayer();
     UI::Placement::Release();
     g_MessageBox->Release();
@@ -1667,6 +1670,7 @@ void CSystem::SyncMainSceneHudVisibility()
         m_pNewChatLogWindow->SyncDocVisibility(sceneAllowsShow);
     if (m_pNewSystemLogWindow)
         m_pNewSystemLogWindow->SyncDocVisibility(sceneAllowsShow);
+    mu::ui::NotifyHudVisibility(sceneAllowsShow);
 }
 
 void CSystem::UpdateMuHelperBarVisibilityForLayoutChange(DWORD dwKey)

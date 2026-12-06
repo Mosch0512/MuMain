@@ -28,8 +28,18 @@ enum class DocumentScene
     Every,
 };
 
+// A document's row in the stacking table: its file name (no directory), depth and scene. UI extensions add rows for
+// the documents they load (mu::ui::UiExtension::DocumentPlacements).
+struct DocumentPlacement
+{
+    std::string_view name;
+    float depth;
+    DocumentScene scene;
+};
+
 // Depth for a document file name such as "chat_log.rml" (no directory); none for a name the
-// table does not know (such a document keeps z-index:auto, under every listed one).
+// table does not know (such a document keeps z-index:auto, under every listed one). A name the table lacks is looked
+// up among the registered UI extensions' placements.
 std::optional<float> StackingDepthForDocument(std::string_view documentName);
 
 // Scene for a document file name, from the same table; none for a name the table does not know
