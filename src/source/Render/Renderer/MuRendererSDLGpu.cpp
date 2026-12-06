@@ -1469,6 +1469,7 @@ static SDL_GPUShader* s_fragShaderBloomUp = nullptr;        // post_bloom_up.fra
 static SDL_GPUShader* s_fragShaderComposite = nullptr;      // post_composite.frag
 static SDL_GPUShader* s_fragShaderAmbientOcclusion = nullptr;     // post_ao.frag
 static SDL_GPUShader* s_fragShaderAmbientOcclusionBlur = nullptr; // post_ao_blur.frag
+static SDL_GPUShader* s_fragShaderAmbientOcclusionUpsample = nullptr; // post_ao_upsample.frag
 static SDL_GPUShader* s_fragShaderFxaa = nullptr;                 // post_fxaa.frag
 static SDL_GPUShader* s_fragShaderFsrEasu = nullptr;              // post_fsr_easu.frag
 static SDL_GPUShader* s_fragShaderFsrRcas = nullptr;              // post_fsr_rcas.frag
@@ -6768,11 +6769,13 @@ private:
         // The composite also reads the ambient occlusion and the bloom source (t3, t4).
         s_fragShaderComposite =
             createShader("post_composite", "frag", SDL_GPU_SHADERSTAGE_FRAGMENT, 5, 0, 1, /*fatal=*/false);
-        // Ambient occlusion: the depth (t0), and for the blur the occlusion (t1); AmbientOcclusion (b0).
+        // Ambient occlusion: the depth (t0), for the blur and the upsample the occlusion (t1); AmbientOcclusion (b0).
         s_fragShaderAmbientOcclusion =
             createShader("post_ao", "frag", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0, 1, /*fatal=*/false);
         s_fragShaderAmbientOcclusionBlur =
             createShader("post_ao_blur", "frag", SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 0, 1, /*fatal=*/false);
+        s_fragShaderAmbientOcclusionUpsample =
+            createShader("post_ao_upsample", "frag", SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 0, 1, /*fatal=*/false);
         // Edge smoothing: the processed image (t0) and FxaaUniforms (b0).
         s_fragShaderFxaa = createShader("post_fxaa", "frag", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0, 1, /*fatal=*/false);
         // FSR 1 upscale and sharpening: the image (t0) and EasuUniforms or RcasUniforms (b0).
@@ -7018,8 +7021,9 @@ private:
         for (SDL_GPUShader** shader :
              {&s_vertShaderWorldLit, &s_fragShaderWorldLit, &s_fragShaderShadowMask, &s_vertShaderPostFullscreen,
               &s_fragShaderBloomDown, &s_fragShaderBloomUp, &s_fragShaderComposite, &s_fragShaderAmbientOcclusion,
-              &s_fragShaderAmbientOcclusionBlur, &s_fragShaderFxaa, &s_fragShaderFsrEasu, &s_fragShaderFsrRcas,
-              &s_fragShaderSunDepth, &s_fragShaderUiModelResolve, &s_fragShaderUiModelCoverage})
+              &s_fragShaderAmbientOcclusionBlur, &s_fragShaderAmbientOcclusionUpsample, &s_fragShaderFxaa,
+              &s_fragShaderFsrEasu, &s_fragShaderFsrRcas, &s_fragShaderSunDepth, &s_fragShaderUiModelResolve,
+              &s_fragShaderUiModelCoverage})
         {
             if (*shader)
             {
@@ -8187,8 +8191,9 @@ private:
                                              mu::GetSdlGpuSampleCount(s_sampleCount).value_or(SDL_GPU_SAMPLECOUNT_1));
         mu::log::Get("render")->info("SDL_gpu -- post-processing {} at {}x", created ? "available" : "unavailable",
                                      s_sampleCount);
-        (void)s_ambientOcclusion.CreatePipelines(
-            s_device, {s_vertShaderPostFullscreen, s_fragShaderAmbientOcclusion, s_fragShaderAmbientOcclusionBlur});
+        (void)s_ambientOcclusion.CreatePipelines(s_device, {s_vertShaderPostFullscreen, s_fragShaderAmbientOcclusion,
+                                                            s_fragShaderAmbientOcclusionBlur,
+                                                            s_fragShaderAmbientOcclusionUpsample});
         (void)s_uiModelAtlas.CreatePipeline(s_device, s_vertShaderPostFullscreen, s_fragShaderUiModelResolve,
                                             ShaderVariantOf(&s_fragShaderUiModelResolve), s_fragShaderUiModelCoverage,
                                             mu::GetSdlGpuSampleCount(s_sampleCount).value_or(SDL_GPU_SAMPLECOUNT_1));

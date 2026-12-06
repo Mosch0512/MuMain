@@ -10,7 +10,7 @@ SamplerState bloomSampler : register(s1, space2);   // linear: the bloom is half
 Texture2D grading : register(t2, space2);
 SamplerState gradingSampler : register(s2, space2); // linear: interpolates between table entries
 Texture2D ambientOcclusion : register(t3, space2);
-SamplerState ambientOcclusionSampler : register(s3, space2); // linear: half resolution
+SamplerState ambientOcclusionSampler : register(s3, space2); // linear
 Texture2D bloomSource : register(t4, space2);
 SamplerState bloomSourceSampler : register(s4, space2); // point
 cbuffer CompositeUniforms : register(b0, space3)
