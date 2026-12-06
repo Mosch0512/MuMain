@@ -275,3 +275,56 @@ require_source("${renderer_source}"
 require_source("${renderer_source}"
     "s_stripIdxTransfer = nullptr;[ \t\r\n]*\\}[ \t\r\n]*s_stripIdxCapacity = 0u;"
     "a strip index buffer that was released must not keep its old capacity")
+# The needs read only at replay follow this frame's scene lighting: EndFrame resolves them again before anything is
+# replayed, and never after a flush already replayed part of the frame.
+require_source("${renderer_source}" "s_frameActive = false;[ \t\r\n]*ResolveReplayNeeds\\(\\);"
+    "EndFrame must resolve the replay-only needs before staging and replaying")
+require_source("${renderer_source}"
+    "if \\(s_replayedCmdCount != 0u \\|\\| s_mainColorPassOpenedThisFrame \\|\\|"
+    "the replay-only needs must not change after a flush")
+require_source("${renderer_source}" "if \\(!\\(others == s_frame\\)"
+    "the replay-only needs must not change anything recording already read")
+require_source("${renderer_source}" "others\\.bloomSource = s_frame\\.bloomSource;"
+    "the bloom source must be one of the needs resolved at the end of the frame")
+# The frame extensions' passes run after the scene and its bloom sources, before the composite, which takes the
+# occlusion from their layer at its own strength. A frame without those passes tells them so.
+function(require_order first second failure_message)
+    string(FIND "${renderer_source}" "${first}" first_position)
+    string(FIND "${renderer_source}" "${second}" second_position)
+    if(first_position EQUAL -1 OR second_position LESS first_position)
+        message(FATAL_ERROR "${failure_message}")
+    endif()
+endfunction()
+require_order("RenderBloomSources(sceneEnd, boneDataReady, s_frame.bloom);" "mu::RenderAfterSceneFor(passContext"
+    "the extensions' passes after the scene must follow the bloom sources")
+require_order("mu::RenderAfterSceneFor(passContext" "const mu::SdlGpuCompositeOcclusion occlusion{"
+    "the extensions' passes after the scene must run before the composite takes their layers")
+require_source("${renderer_source}"
+    "const mu::SdlGpuCompositeOcclusion occlusion\\{compositeLayers\\.Occlusion\\(\\), compositeLayers\\.OcclusionStrength\\(\\)\\};"
+    "the composite's occlusion must be the layer at its own strength")
+require_order("const mu::SdlGpuCompositeOcclusion occlusion{" "RunFinalPasses(look, occlusion)"
+    "the final passes must composite the occlusion layer")
+require_source("${renderer_source}" "if \\(!compositeLayers\\.Occlusion\\(\\)\\)|&& !compositeLayers\\.Occlusion\\(\\)\\)"
+    "the look's own ambient occlusion must only fill a layer no extension filled")
+require_source("${renderer_source}"
+    "if \\(!s_scenePassesRan\\)[ \t\r\n]*\\{[ \t\r\n]*mu::FrameWithoutSceneFor\\(mu::FrameExtensions\\(\\)\\);"
+    "a frame without the scene's passes must tell the extensions")
+require_source("${renderer_source}"
+    "SDL_CancelGPUCommandBuffer\\(s_cmdBuf\\);[ \t\r\n]*s_cmdBuf = nullptr;[ \t\r\n]*\\}[ \t\r\n]*mu::FrameWithoutSceneFor\\(mu::FrameExtensions\\(\\)\\);[ \t\r\n]*return;"
+    "a frame that was never started must tell the extensions too")
+require_order("if (s_sceneLightingSetThisFrame)" "mu::FramePassContext passContext{"
+    "the extensions' passes must not read an earlier frame's camera and lighting")
+# Without an extension asking for anything the frame resolved at BeginFrame stands.
+require_source("${renderer_source}"
+    "if \\(s_replayedCmdCount != 0u \\|\\| s_mainColorPassOpenedThisFrame \\|\\| request == s_frameRequest\\)[ \t\r\n]*\\{[ \t\r\n]*return;"
+    "unchanged needs must leave the frame as BeginFrame resolved it")
+# The extensions' resources live within the device: made once it and the shared buffers exist, released before it goes.
+require_order("if (!LoadShaders())" "extension->CreateResources(resources);"
+    "the extensions' resources must be made after the shader blobs load")
+require_order("CreateStorageRebindDummyBuffer(driverName);" "extension->CreateResources(resources);"
+    "the extensions' resources must be made after the device's shared buffers")
+string(FIND "${renderer_source}" "extension->ReleaseResources();" release_resources)
+string(FIND "${renderer_source}" "SDL_DestroyGPUDevice" destroy_after_release REVERSE)
+if(release_resources EQUAL -1 OR destroy_after_release LESS release_resources)
+    message(FATAL_ERROR "the extensions' resources must be released before the device is destroyed")
+endif()

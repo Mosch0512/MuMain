@@ -49,6 +49,9 @@ struct FrameRequest
     std::uint32_t sunShadowResolution = 0u;
     // The frame extensions' shader variant is in use (mu::UsesNamedShaderVariant).
     bool shaderVariant = false;
+    // The frame extensions' needs (mu::FrameNeedsFor): the scene depth, and the bloom-source pass even without bloom.
+    bool extensionSceneDepth = false;
+    bool extensionBloomSource = false;
 
     friend bool operator==(const FrameRequest&, const FrameRequest&) = default;
 };
@@ -67,6 +70,7 @@ struct FrameCapabilities
     bool enhancedLighting = false;
     bool bloom = false;
     bool ambientOcclusion = false;
+    bool sceneDepth = false; // a single-sample scene depth: the scene's own, or its depth-only replay when multisampled
     bool sunShadows = false;
     bool uiModelAtlas = false;  // the atlas and its tone-map pass
     bool shaderVariant = false; // the shader variant's HDR scene pipelines, or a variant without scene shaders
@@ -93,9 +97,12 @@ struct FrameDescription
     // The composite adds the blurred bloom.
     bool bloom = false;
     // The scene's additive draws are drawn again into the bloom source: for the bloom, and for the
-    // ambient occlusion, which leaves that light alone.
+    // ambient occlusion, which leaves that light alone (the frame extensions' too, FrameNeeds::bloomSource).
     bool bloomSource = false;
     bool ambientOcclusion = false;
+    // The scene's solid draws' depth, single sample at the scene's size, drawn after the scene pass for the passes
+    // that read it (the ambient occlusion, the frame extensions'), with or without MSAA.
+    bool sceneDepth = false;
     // The sun shadow map drawn this frame and its size a side; 0 for none.
     std::uint32_t sunShadowResolution = 0u;
     // Models drawn for the UI (inventory items) are drawn into the HDR atlas and tone mapped like the

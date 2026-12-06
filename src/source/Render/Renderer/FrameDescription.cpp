@@ -41,7 +41,10 @@ FrameDescription ResolveFrame(const FrameRequest& request, const FrameCapabiliti
     frame.bloom = look && request.look.bloomStrength > 0.0f && capabilities.bloom;
     frame.ambientOcclusion =
         look && occlusionDrawn && request.look.ambientOcclusionStrength > 0.0f && capabilities.ambientOcclusion;
-    frame.bloomSource = capabilities.bloom && (frame.bloom || frame.ambientOcclusion);
+    frame.sceneDepth =
+        frame.ambientOcclusion || (frame.postProcessed && request.extensionSceneDepth && capabilities.sceneDepth);
+    frame.bloomSource = capabilities.bloom && (frame.bloom || frame.ambientOcclusion ||
+                                               (frame.postProcessed && request.extensionBloomSource));
     frame.uiModelAtlas = frame.hdrScene && frame.view == PostProcessingView::Scene && capabilities.uiModelAtlas;
     frame.sunShadowResolution = frame.enhancedLighting && capabilities.sunShadows ? request.sunShadowResolution : 0u;
     return frame;

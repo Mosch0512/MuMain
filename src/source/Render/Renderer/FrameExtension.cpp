@@ -157,4 +157,32 @@ bool HandleFrameExtensionCommand(std::wstring_view command)
                                [command](FrameExtension* e) { return e->HandleDeveloperCommand(command); });
 }
 
+FrameNeeds FrameNeedsFor(const FrameDescription& frame, std::span<FrameExtension* const> extensions)
+{
+    FrameNeeds needs;
+    for (const FrameExtension* extension : extensions)
+    {
+        const FrameNeeds asked = extension->Needs(frame);
+        needs.sceneDepth = needs.sceneDepth || asked.sceneDepth;
+        needs.bloomSource = needs.bloomSource || asked.bloomSource;
+    }
+    return needs;
+}
+
+void RenderAfterSceneFor(FramePassContext& context, std::span<FrameExtension* const> extensions)
+{
+    for (FrameExtension* extension : extensions)
+    {
+        extension->RenderAfterScene(context);
+    }
+}
+
+void FrameWithoutSceneFor(std::span<FrameExtension* const> extensions)
+{
+    for (FrameExtension* extension : extensions)
+    {
+        extension->FrameWithoutScene();
+    }
+}
+
 } // namespace mu

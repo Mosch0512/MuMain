@@ -396,9 +396,10 @@ void SdlGpuPostProcessing::ForgetBloom()
 
 void SdlGpuPostProcessing::DrawComposite(SDL_GPUCommandBuffer* commandBuffer, SDL_GPURenderPass* pass,
                                          SdlGpuTargetSize size, const PostProcessingLook& look,
-                                         const FrameDescription& frame, SDL_GPUTexture* ambientOcclusion,
+                                         const FrameDescription& frame, const SdlGpuCompositeOcclusion& occlusion,
                                          SdlGpuCompositeTarget target)
 {
+    SDL_GPUTexture* ambientOcclusion = occlusion.texture;
     const PostProcessingView view = frame.view;
     const bool image = target == SdlGpuCompositeTarget::Image;
     SDL_GPUGraphicsPipeline* const variant = image ? m_compositeImageVariantPipeline : m_compositeVariantPipeline;
@@ -485,7 +486,7 @@ void SdlGpuPostProcessing::DrawComposite(SDL_GPUCommandBuffer* commandBuffer, SD
         gradingStrength,
         hdr ? HdrToneMapKnee : 1.0f,
         hdr ? DitherAmount : 0.0f,
-        ambientOcclusion && view == PostProcessingView::Scene ? look.ambientOcclusionStrength : 0.0f,
+        ambientOcclusion && view == PostProcessingView::Scene ? occlusion.strength : 0.0f,
         m_bloomSourceRendered ? 1.0f : 0.0f,
         {toneMap[0], toneMap[1], toneMap[2], toneMap[3]},
         {look.style[0], look.style[1], look.style[2], view == PostProcessingView::Scene ? look.style[3] : 0.0f}};

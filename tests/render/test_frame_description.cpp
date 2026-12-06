@@ -23,6 +23,7 @@ mu::FrameCapabilities Everything()
     capabilities.enhancedLighting = true;
     capabilities.bloom = true;
     capabilities.ambientOcclusion = true;
+    capabilities.sceneDepth = true;
     capabilities.sunShadows = true;
     capabilities.uiModelAtlas = true;
     capabilities.shaderVariant = true;
@@ -173,6 +174,39 @@ TEST_CASE("ambient occlusion alone still draws the bloom source, unless bloom ca
     mu::FrameCapabilities noOcclusion = Everything();
     noOcclusion.ambientOcclusion = false;
     CHECK_FALSE(mu::ResolveFrame(request, noOcclusion).bloomSource);
+}
+
+TEST_CASE("the frame extensions' needs draw the scene depth and bloom source [render][frame_description]")
+{
+    mu::FrameRequest request;
+    request.extensionSceneDepth = true;
+    request.extensionBloomSource = true;
+    // Without a post-processed scene there is nothing to draw them for.
+    CHECK_FALSE(mu::ResolveFrame(request, Everything()).sceneDepth);
+    CHECK_FALSE(mu::ResolveFrame(request, Everything()).bloomSource);
+
+    request.postProcessing = true;
+    const mu::FrameDescription frame = mu::ResolveFrame(request, Everything());
+    CHECK(frame.sceneDepth);
+    CHECK(frame.bloomSource);
+    CHECK_FALSE(frame.bloom);
+    CHECK_FALSE(frame.ambientOcclusion);
+
+    mu::FrameCapabilities noDepth = Everything();
+    noDepth.sceneDepth = false;
+    noDepth.bloom = false;
+    const mu::FrameDescription without = mu::ResolveFrame(request, noDepth);
+    CHECK_FALSE(without.sceneDepth);
+    CHECK_FALSE(without.bloomSource);
+}
+
+TEST_CASE("ambient occlusion draws the scene depth without an extension asking [render][frame_description]")
+{
+    mu::FrameRequest request;
+    request.postProcessing = true;
+    CHECK_FALSE(mu::ResolveFrame(request, Everything()).sceneDepth);
+    request.look.ambientOcclusionStrength = 0.5f;
+    CHECK(mu::ResolveFrame(request, Everything()).sceneDepth);
 }
 
 TEST_CASE("the sun shadow map is drawn only with Enhanced lighting and a prepared map [render][frame_description]")
