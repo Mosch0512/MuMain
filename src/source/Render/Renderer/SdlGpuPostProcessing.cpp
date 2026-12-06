@@ -430,7 +430,13 @@ void SdlGpuPostProcessing::DrawComposite(SDL_GPUCommandBuffer* commandBuffer, SD
     if (view != PostProcessingView::Scene)
     {
         bloom = false;
-        if (!bloomRendered)
+        if (view == PostProcessingView::Occlusion)
+        {
+            shown = ambientOcclusion;
+            shownSampler = m_linearSampler;
+            ambientOcclusion = nullptr;
+        }
+        else if (!bloomRendered)
         {
             shown = nullptr;
         }

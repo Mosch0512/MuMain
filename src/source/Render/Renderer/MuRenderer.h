@@ -55,13 +55,14 @@ enum class BlendMode : std::uint8_t
 };
 
 // What the post-processed frame shows in place of the 3D scene: the scene
-// itself, or for diagnosis the bloom source (the additive draws alone) or the
-// blurred bloom. The UI is drawn on top either way.
+// itself, or for diagnosis the bloom source (the additive draws alone), the
+// blurred bloom, or the ambient occlusion. The UI is drawn on top either way.
 enum class PostProcessingView : std::uint8_t
 {
     Scene,
     BloomSource,
     Bloom,
+    Occlusion,
 };
 
 // ---------------------------------------------------------------------------

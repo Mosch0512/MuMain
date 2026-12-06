@@ -47,6 +47,7 @@ bool SetPostProcessingView(std::wstring_view name)
         {L"scene", "scene", mu::PostProcessingView::Scene},
         {L"source", "bloom source", mu::PostProcessingView::BloomSource},
         {L"bloom", "bloom", mu::PostProcessingView::Bloom},
+        {L"occlusion", "occlusion", mu::PostProcessingView::Occlusion},
     };
     for (const NamedView& entry : views)
     {
@@ -57,7 +58,7 @@ bool SetPostProcessingView(std::wstring_view name)
             return true;
         }
     }
-    mu::log::Get("render")->warn("$post view expects scene, source or bloom");
+    mu::log::Get("render")->warn("$post view expects scene, source, bloom or occlusion");
     return false;
 }
 

@@ -143,10 +143,14 @@ TEST_CASE("bloom and ambient occlusion are drawn only with the look composited [
     CHECK(frame.bloomSource);
     CHECK(frame.ambientOcclusion);
 
-    // The diagnostic views have no ambient occlusion; the bloom views still draw the bloom.
+    // The bloom views have no ambient occlusion; they still draw the bloom.
     request.view = mu::PostProcessingView::Bloom;
     CHECK_FALSE(mu::ResolveFrame(request, Everything()).ambientOcclusion);
     CHECK(mu::ResolveFrame(request, Everything()).bloomSource);
+
+    // The occlusion view shows the ambient occlusion, so its pass still runs.
+    request.view = mu::PostProcessingView::Occlusion;
+    CHECK(mu::ResolveFrame(request, Everything()).ambientOcclusion);
 }
 
 TEST_CASE("ambient occlusion alone still draws the bloom source, unless bloom cannot [render][frame_description]")
