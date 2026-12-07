@@ -17,14 +17,12 @@ class RecordingExtension final : public mu::ui::UiExtension
 public:
     RecordingExtension(std::string name, std::vector<std::string>& log) : m_name(std::move(name)), m_log(log) {}
 
-    bool hovers = true;
     bool secondaryButton = true;
     bool hints = true;
     std::span<const UI::RmlBridge::DocumentPlacement> placements;
 
     void AdjustPointerCapabilities(mu::ui::PointerCapabilities& capabilities) const override
     {
-        capabilities.hovers = capabilities.hovers && hovers;
         capabilities.secondaryButton = capabilities.secondaryButton && secondaryButton;
     }
     [[nodiscard]] bool ShowsHoverHints() const override
@@ -73,9 +71,7 @@ using UI::RmlBridge::DocumentScene;
 TEST_CASE("without UI extensions the UI keeps a mouse's behaviour [ui][ui_extension]")
 {
     CHECK(mu::ui::UiExtensions().empty());
-    const mu::ui::PointerCapabilities capabilities = mu::ui::PointerCapabilitiesFor(mu::ui::UiExtensions());
-    CHECK(capabilities.hovers);
-    CHECK(capabilities.secondaryButton);
+    CHECK(mu::ui::PointerCapabilitiesFor(mu::ui::UiExtensions()).secondaryButton);
     CHECK(mu::ui::ShowsHoverHintsFor(mu::ui::UiExtensions()));
     CHECK(mu::ui::ExtensionPlacementFor("main_frame.rml", mu::ui::UiExtensions()) == nullptr);
     mu::ui::NotifyWindowSystemCreated();
@@ -101,8 +97,8 @@ TEST_CASE("UI extensions run by order, then registration, and register once [ui]
     mu::ui::NotifyHudVisibility(false);
     mu::ui::NotifyWindowSystemReleased();
     CHECK(log == std::vector<std::string>{"first:created", "second:created", "late:created", "first:hud-hidden",
-                                          "second:hud-hidden", "late:hud-hidden", "first:released",
-                                          "second:released", "late:released"});
+                                          "second:hud-hidden", "late:hud-hidden", "first:released", "second:released",
+                                          "late:released"});
 
     mu::ui::UnregisterUiExtension(&second);
     log.clear();
@@ -110,25 +106,20 @@ TEST_CASE("UI extensions run by order, then registration, and register once [ui]
     CHECK(log == std::vector<std::string>{"first:hud-shown", "late:hud-shown"});
 }
 
-TEST_CASE("each UI extension can take pointer capabilities and hover hints away [ui][ui_extension]")
+TEST_CASE("each UI extension can take the right button and hover hints away [ui][ui_extension]")
 {
     std::vector<std::string> log;
-    RecordingExtension noHover("noHover", log);
+    RecordingExtension keepsAll("keepsAll", log);
     RecordingExtension noRightButton("noRightButton", log);
-    noHover.hovers = false;
     noRightButton.secondaryButton = false;
-    Unregister unregister{{&noHover, &noRightButton}};
-    mu::ui::RegisterUiExtension(&noHover);
-    mu::ui::PointerCapabilities capabilities = mu::ui::PointerCapabilitiesFor(mu::ui::UiExtensions());
-    CHECK_FALSE(capabilities.hovers);
-    CHECK(capabilities.secondaryButton);
+    Unregister unregister{{&keepsAll, &noRightButton}};
+    mu::ui::RegisterUiExtension(&keepsAll);
+    CHECK(mu::ui::PointerCapabilitiesFor(mu::ui::UiExtensions()).secondaryButton);
     mu::ui::RegisterUiExtension(&noRightButton);
-    capabilities = mu::ui::PointerCapabilitiesFor(mu::ui::UiExtensions());
-    CHECK_FALSE(capabilities.hovers);
-    CHECK_FALSE(capabilities.secondaryButton);
+    CHECK_FALSE(mu::ui::PointerCapabilitiesFor(mu::ui::UiExtensions()).secondaryButton);
 
     CHECK(mu::ui::ShowsHoverHintsFor(mu::ui::UiExtensions()));
-    noRightButton.hints = false;
+    keepsAll.hints = false;
     CHECK_FALSE(mu::ui::ShowsHoverHintsFor(mu::ui::UiExtensions()));
 }
 

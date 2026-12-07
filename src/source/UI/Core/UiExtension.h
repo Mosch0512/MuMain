@@ -17,11 +17,10 @@ class Context;
 // mu::FrameExtension (Render/Renderer/FrameExtension.h).
 namespace mu::ui
 {
-// What the pointer can do. A mouse can do everything; extensions only take capabilities away.
+// What the pointing device can do, fixed while the extension is registered. A mouse can do everything; extensions
+// only take capabilities away. Whether hover hints show is asked per frame instead (UiExtension::ShowsHoverHints).
 struct PointerCapabilities
 {
-    // An element stays hovered without a press (hover hints, :hover styles).
-    bool hovers = true;
     // A right button exists, so right-click actions need no other way in.
     bool secondaryButton = true;
 };
@@ -59,7 +58,7 @@ public:
 };
 
 // Adds an extension; lower order runs first, equal orders in registration order. Not owned; it must outlive the UI's
-// use. Registering one twice does nothing.
+// use. Registering one twice does nothing. Not from inside a hook: the hooks run over the registered list.
 void RegisterUiExtension(UiExtension* extension, int order = 0);
 void UnregisterUiExtension(UiExtension* extension);
 // The registered extensions, in the order they run.
