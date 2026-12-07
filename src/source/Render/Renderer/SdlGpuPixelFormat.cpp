@@ -87,7 +87,7 @@ std::optional<SDL_GPUTextureCreateInfo> GetSdlGpuDepthTextureInfo(SdlGpuTargetSi
     info.type = SDL_GPU_TEXTURETYPE_2D;
     info.format = SdlGpuDepthFormat;
     info.usage = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
-    // A single-sample depth is also read: the ambient occlusion.
+    // A single-sample depth is also read: the scene depth a frame extension asks for.
     if (sampleCount == SDL_GPU_SAMPLECOUNT_1)
     {
         info.usage |= SDL_GPU_TEXTUREUSAGE_SAMPLER;

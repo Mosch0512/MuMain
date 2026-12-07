@@ -37,10 +37,11 @@ struct main0_in
 static inline __attribute__((always_inline))
 float AmbientOcclusion(thread const float2& uv, constant CompositeUniforms& _66, texture2d<float> ambientOcclusion, sampler ambientOcclusionSampler, texture2d<float> bloomSource, sampler bloomSourceSampler)
 {
-    float visibility = ambientOcclusion.sample(ambientOcclusionSampler, uv).x;
+    float visibility = ambientOcclusion.sample(ambientOcclusionSampler, uv, level(0.0)).x;
     if (_66.ambientOcclusionEffects > 0.0)
     {
-        float effectLight = dot(bloomSource.sample(bloomSourceSampler, uv).xyz, float3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875));
+        float3 effect = bloomSource.sample(bloomSourceSampler, uv, level(0.0)).xyz;
+        float effectLight = dot(effect, float3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875));
         visibility = mix(visibility, 1.0, fast::clamp(effectLight * 4.0, 0.0, 1.0));
     }
     return fast::max(1.0 - ((1.0 - visibility) * _66.ambientOcclusionStrength), 0.0);
@@ -80,8 +81,8 @@ float3 Grade(thread const float3& color, texture2d<float> grading, sampler gradi
     float sliceBlend = blue - lowerSlice;
     float x = ((color.x * 31.0) + 0.5) / 1024.0;
     float y = ((color.y * 31.0) + 0.5) / 32.0;
-    float3 lower = grading.sample(gradingSampler, float2(x + (lowerSlice * 0.03125), y)).xyz;
-    float3 upper = grading.sample(gradingSampler, float2(x + (upperSlice * 0.03125), y)).xyz;
+    float3 lower = grading.sample(gradingSampler, float2(x + (lowerSlice * 0.03125), y), level(0.0)).xyz;
+    float3 upper = grading.sample(gradingSampler, float2(x + (upperSlice * 0.03125), y), level(0.0)).xyz;
     return mix(lower, upper, float3(sliceBlend));
 }
 
@@ -90,8 +91,8 @@ float3 SceneToGradedDisplay(thread const float3& color, thread const float3& glo
 {
     float3 param = color;
     float3 param_1 = glow;
-    float3 _415 = SceneToDisplay(param, param_1, _66);
-    float3 display = _415;
+    float3 _417 = SceneToDisplay(param, param_1, _66);
+    float3 display = _417;
     if (_66.gradingStrength > 0.0)
     {
         float3 param_2 = display;
@@ -119,7 +120,7 @@ static inline __attribute__((always_inline))
 float4 _main(thread const FSInput& _input, constant CompositeUniforms& _66, texture2d<float> scene, sampler sceneSampler, texture2d<float> bloom, sampler bloomSampler, texture2d<float> ambientOcclusion, sampler ambientOcclusionSampler, texture2d<float> bloomSource, sampler bloomSourceSampler, texture2d<float> grading, sampler gradingSampler)
 {
     float2 uv = _input.pos.xy * _66.inverseTargetSize;
-    float4 color = scene.sample(sceneSampler, uv);
+    float4 color = scene.sample(sceneSampler, uv, level(0.0));
     if (_66.ambientOcclusionStrength > 0.0)
     {
         float2 param = uv;
@@ -132,7 +133,7 @@ float4 _main(thread const FSInput& _input, constant CompositeUniforms& _66, text
     float3 glow = float3(0.0);
     if (_66.bloomScale > 0.0)
     {
-        glow = bloom.sample(bloomSampler, uv).xyz * _66.bloomScale;
+        glow = bloom.sample(bloomSampler, uv, level(0.0)).xyz * _66.bloomScale;
     }
     float3 param_1 = color.xyz;
     float3 param_2 = glow;

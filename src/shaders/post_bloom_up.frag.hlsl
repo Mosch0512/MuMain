@@ -22,13 +22,13 @@ float4 main(FSInput input) : SV_Target
 {
     const float2 halfTexel = sourceTexelSize * 0.5;
     const float2 uv = input.uv;
-    float3 sum = source.Sample(linearSampler, uv + float2(-halfTexel.x * 2.0, 0.0)).rgb;
-    sum += source.Sample(linearSampler, uv + float2(halfTexel.x * 2.0, 0.0)).rgb;
-    sum += source.Sample(linearSampler, uv + float2(0.0, -halfTexel.y * 2.0)).rgb;
-    sum += source.Sample(linearSampler, uv + float2(0.0, halfTexel.y * 2.0)).rgb;
-    sum += source.Sample(linearSampler, uv + float2(-halfTexel.x, -halfTexel.y)).rgb * kDiagonalWeight;
-    sum += source.Sample(linearSampler, uv + float2(halfTexel.x, -halfTexel.y)).rgb * kDiagonalWeight;
-    sum += source.Sample(linearSampler, uv + float2(-halfTexel.x, halfTexel.y)).rgb * kDiagonalWeight;
-    sum += source.Sample(linearSampler, uv + float2(halfTexel.x, halfTexel.y)).rgb * kDiagonalWeight;
+    float3 sum = source.SampleLevel(linearSampler, uv + float2(-halfTexel.x * 2.0, 0.0), 0).rgb;
+    sum += source.SampleLevel(linearSampler, uv + float2(halfTexel.x * 2.0, 0.0), 0).rgb;
+    sum += source.SampleLevel(linearSampler, uv + float2(0.0, -halfTexel.y * 2.0), 0).rgb;
+    sum += source.SampleLevel(linearSampler, uv + float2(0.0, halfTexel.y * 2.0), 0).rgb;
+    sum += source.SampleLevel(linearSampler, uv + float2(-halfTexel.x, -halfTexel.y), 0).rgb * kDiagonalWeight;
+    sum += source.SampleLevel(linearSampler, uv + float2(halfTexel.x, -halfTexel.y), 0).rgb * kDiagonalWeight;
+    sum += source.SampleLevel(linearSampler, uv + float2(-halfTexel.x, halfTexel.y), 0).rgb * kDiagonalWeight;
+    sum += source.SampleLevel(linearSampler, uv + float2(halfTexel.x, halfTexel.y), 0).rgb * kDiagonalWeight;
     return float4(sum / kTotalWeight * levelWeight, 1.0);
 }

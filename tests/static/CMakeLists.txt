@@ -182,6 +182,12 @@ add_test(
         -P "${MU_TESTS}/render/test_pipeline_fail_fast.cmake"
 )
 add_test(
+    NAME post_shaders_explicit_level_contract
+    COMMAND "${CMAKE_COMMAND}"
+        "-DMU_SHADER_DIR=${MU_REPO_ROOT}/src/shaders"
+        -P "${MU_TESTS}/render/test_post_shaders_explicit_level.cmake"
+)
+add_test(
     NAME d3d12_culling_diagnostic_contract
     COMMAND "${CMAKE_COMMAND}"
         "-DMU_RENDERER_SOURCE=${MU_SOURCE}/Render/Renderer/MuRendererSDLGpu.cpp"

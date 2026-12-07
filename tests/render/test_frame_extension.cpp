@@ -4,6 +4,9 @@
 #include "Render/Renderer/FrameExtension.h"
 #include "Render/Renderer/SceneLighting.h"
 
+#include <cstdint>
+#include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -304,4 +307,105 @@ TEST_CASE("a frame extension's defaults leave the frame as it is [render][frame_
     CHECK(toneMap == mu::ToneMapParameters{});
     CHECK(defaults.ProvideGradingTable(kHdrFrame) == nullptr);
     CHECK_FALSE(defaults.HandleDeveloperCommand(L"$look linear on"));
+    CHECK(defaults.Needs(kHdrFrame) == mu::FrameNeeds{});
+}
+
+namespace
+{
+// Records the frame-pass hooks' calls; each instance tags its calls with its own name.
+class PassExtension final : public mu::FrameExtension
+{
+public:
+    PassExtension(std::vector<std::string>& calls, std::string name, mu::FrameNeeds needs)
+        : m_calls(calls), m_name(std::move(name)), m_needs(needs)
+    {
+    }
+    [[nodiscard]] mu::FrameNeeds Needs(const mu::FrameDescription&) const override
+    {
+        return m_needs;
+    }
+    void RenderAfterScene(mu::FramePassContext& context) override
+    {
+        m_calls.push_back(m_name + " after");
+        filledLayer = context.compositeLayers.FillOcclusion(texture, strength);
+    }
+    void FrameWithoutScene() override
+    {
+        m_calls.push_back(m_name + " without");
+    }
+
+    SDL_GPUTexture* texture = nullptr;
+    float strength = 0.0f;
+    bool filledLayer = false;
+
+private:
+    std::vector<std::string>& m_calls;
+    std::string m_name;
+    mu::FrameNeeds m_needs;
+};
+
+SDL_GPUTexture* FakeTexture(std::uintptr_t id)
+{
+    return reinterpret_cast<SDL_GPUTexture*>(id);
+}
+} // namespace
+
+TEST_CASE("frame extensions' needs are merged [render][frame_extension]")
+{
+    std::vector<std::string> calls;
+    PassExtension none(calls, "none", {});
+    PassExtension depth(calls, "depth", {.sceneDepth = true});
+    PassExtension bloom(calls, "bloom", {.bloomSource = true});
+    std::vector<mu::FrameExtension*> extensions;
+    CHECK(mu::FrameNeedsFor(kFrame, extensions) == mu::FrameNeeds{});
+    extensions = {&none};
+    CHECK(mu::FrameNeedsFor(kFrame, extensions) == mu::FrameNeeds{});
+    extensions = {&none, &depth};
+    CHECK(mu::FrameNeedsFor(kFrame, extensions) == mu::FrameNeeds{.sceneDepth = true});
+    extensions = {&none, &depth, &bloom};
+    CHECK(mu::FrameNeedsFor(kFrame, extensions) == mu::FrameNeeds{.sceneDepth = true, .bloomSource = true});
+}
+
+TEST_CASE("passes after the scene run in order and the first occlusion layer stands [render][frame_extension]")
+{
+    std::vector<std::string> calls;
+    PassExtension empty(calls, "empty", {});
+    PassExtension first(calls, "first", {});
+    PassExtension second(calls, "second", {});
+    first.texture = FakeTexture(0x10);
+    first.strength = 0.5f;
+    second.texture = FakeTexture(0x20);
+    second.strength = 0.8f;
+    std::vector<mu::FrameExtension*> extensions{&empty, &first, &second};
+
+    const mu::SceneLightingUniform lighting{};
+    const mu::DynamicLightsUniform lights{};
+    const mu::SceneCamera camera{};
+    mu::CompositeLayers layers;
+    mu::FramePassContext context{kHdrFrame, nullptr, nullptr, 64u,      32u,    nullptr, nullptr,
+                                 nullptr,   nullptr, false,   lighting, lights, camera,  layers};
+    mu::RenderAfterSceneFor(context, extensions);
+
+    CHECK(calls == std::vector<std::string>{"empty after", "first after", "second after"});
+    // A null texture fills nothing, so the next extension still can.
+    CHECK_FALSE(empty.filledLayer);
+    CHECK(first.filledLayer);
+    CHECK_FALSE(second.filledLayer);
+    CHECK(layers.Occlusion() == FakeTexture(0x10));
+    CHECK(layers.OcclusionStrength() == 0.5f);
+
+    mu::CompositeLayers untouched;
+    CHECK_FALSE(untouched.FillOcclusion(nullptr, 1.0f));
+    CHECK(untouched.Occlusion() == nullptr);
+    CHECK(untouched.OcclusionStrength() == 0.0f);
+}
+
+TEST_CASE("a frame without the scene's passes tells every extension in order [render][frame_extension]")
+{
+    std::vector<std::string> calls;
+    PassExtension first(calls, "first", {});
+    PassExtension second(calls, "second", {});
+    std::vector<mu::FrameExtension*> extensions{&first, &second};
+    mu::FrameWithoutSceneFor(extensions);
+    CHECK(calls == std::vector<std::string>{"first without", "second without"});
 }

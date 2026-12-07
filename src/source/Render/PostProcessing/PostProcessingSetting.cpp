@@ -4,6 +4,7 @@
 
 #include "Core/Utilities/Log/MuLogger.h"
 #include "Data/GameConfig/GameConfig.h"
+#include "Render/Lighting/AmbientOcclusion.h"
 #include "Render/Look/LookProfileSetting.h"
 #include "Render/PostProcessing/PlayerStyle.h"
 #include "Render/Renderer/MuRenderer.h"
@@ -47,6 +48,7 @@ bool SetPostProcessingView(std::wstring_view name)
         {L"scene", "scene", mu::PostProcessingView::Scene},
         {L"source", "bloom source", mu::PostProcessingView::BloomSource},
         {L"bloom", "bloom", mu::PostProcessingView::Bloom},
+        {L"occlusion", "occlusion", mu::PostProcessingView::Occlusion},
     };
     for (const NamedView& entry : views)
     {
@@ -57,7 +59,7 @@ bool SetPostProcessingView(std::wstring_view name)
             return true;
         }
     }
-    mu::log::Get("render")->warn("$post view expects scene, source or bloom");
+    mu::log::Get("render")->warn("$post view expects scene, source, bloom or occlusion");
     return false;
 }
 
@@ -66,11 +68,13 @@ void SubmitPostProcessingLook()
     using Data::Maps::LookValue;
     // A strength of 0 removes the pass (FrameDescription), so the quality switches cost nothing when off.
     const GameConfig& config = GameConfig::GetInstance();
-    mu::GetRenderer().SetPostProcessingLook(
-        {config.GetBloom() ? Render::Look::Value(LookValue::BloomStrength) : 0.0f,
-         Render::Look::Value(LookValue::BloomLevelFalloff), Render::Look::Value(LookValue::GradingStrength),
-         config.GetAmbientOcclusion() ? Render::Look::Value(LookValue::AmbientOcclusionStrength) : 0.0f,
-         Render::Look::Value(LookValue::AmbientOcclusionRadius), StyleParameters(config.GetStyle())});
+    mu::GetRenderer().SetPostProcessingLook({config.GetBloom() ? Render::Look::Value(LookValue::BloomStrength) : 0.0f,
+                                             Render::Look::Value(LookValue::BloomLevelFalloff),
+                                             Render::Look::Value(LookValue::GradingStrength),
+                                             StyleParameters(config.GetStyle())});
+    Render::Lighting::AmbientOcclusion::SetLook(
+        {config.GetAmbientOcclusion() ? Render::Look::Value(LookValue::AmbientOcclusionStrength) : 0.0f,
+         Render::Look::Value(LookValue::AmbientOcclusionRadius)});
 }
 
 } // namespace Render::PostProcessing

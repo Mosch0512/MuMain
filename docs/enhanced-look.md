@@ -467,6 +467,6 @@ restart clears them:
 | `$texfilter on\|off`, `$lighting on\|off`, `$dynlights on\|off`, `$sun on\|off`, `$post on\|off` | one feature on or off |
 | `$lightmood on\|off\|<0-100>` | the light mood, or its strength in percent |
 
-Diagnostics: `$post view source|bloom|scene` (what feeds the bloom, the blurred
-halo, back to the scene) and `$dynlights stats` (lights the light history
+Diagnostics: `$post view source|bloom|occlusion|scene` (what feeds the bloom, the
+blurred halo, the ambient occlusion, back to the scene) and `$dynlights stats` (lights the light history
 follows, render log).

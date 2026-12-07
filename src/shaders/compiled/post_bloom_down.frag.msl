@@ -39,15 +39,15 @@ static inline __attribute__((always_inline))
 float4 _main(thread const FSInput& _input, constant BloomUniforms& _54, texture2d<float> source, sampler linearSampler)
 {
     float2 halfTexel = _54.sourceTexelSize * 0.5;
-    float3 param = source.sample(linearSampler, _input.uv).xyz;
+    float3 param = source.sample(linearSampler, _input.uv, level(0.0)).xyz;
     float3 sum = Finite(param) * 4.0;
-    float3 param_1 = source.sample(linearSampler, (_input.uv - halfTexel)).xyz;
+    float3 param_1 = source.sample(linearSampler, (_input.uv - halfTexel), level(0.0)).xyz;
     sum += Finite(param_1);
-    float3 param_2 = source.sample(linearSampler, (_input.uv + halfTexel)).xyz;
+    float3 param_2 = source.sample(linearSampler, (_input.uv + halfTexel), level(0.0)).xyz;
     sum += Finite(param_2);
-    float3 param_3 = source.sample(linearSampler, (_input.uv + float2(halfTexel.x, -halfTexel.y))).xyz;
+    float3 param_3 = source.sample(linearSampler, (_input.uv + float2(halfTexel.x, -halfTexel.y)), level(0.0)).xyz;
     sum += Finite(param_3);
-    float3 param_4 = source.sample(linearSampler, (_input.uv - float2(halfTexel.x, -halfTexel.y))).xyz;
+    float3 param_4 = source.sample(linearSampler, (_input.uv - float2(halfTexel.x, -halfTexel.y)), level(0.0)).xyz;
     sum += Finite(param_4);
     return float4(sum / float3(8.0), 1.0);
 }

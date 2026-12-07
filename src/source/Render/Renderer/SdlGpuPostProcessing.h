@@ -65,6 +65,13 @@ static_assert(offsetof(SdlGpuCompositeUniform, toneMapParameters) == 32);
 static_assert(offsetof(SdlGpuCompositeUniform, styleParameters) == 48);
 static_assert(sizeof(SdlGpuCompositeUniform) == 64);
 
+// The occlusion the composite multiplies into the scene (mu::CompositeLayers), at its strength; none without a texture.
+struct SdlGpuCompositeOcclusion
+{
+    SDL_GPUTexture* texture = nullptr;
+    float strength = 0.0f;
+};
+
 // Where the composite draws: inside the frame's UI pass (multisampled like it, with its depth), or
 // alone into a single-sample image of the frame's format that a later pass reads (edge smoothing).
 enum class SdlGpuCompositeTarget : unsigned char
@@ -128,11 +135,12 @@ public:
     // RenderBloom ran (with the same level falloff), graded through the grading
     // table at the look's grading strength when one is set. The diagnostic
     // views show the bloom source or the bloom instead, ungraded.
-    // `ambientOcclusion` (SdlGpuAmbientOcclusion, or null for none) darkens the scene at the look's
-    // strength. `frame` gives the view shown and what the frame extensions see. `target` says what kind
-    // of pass `pass` is.
+    // `occlusion` (none without a texture) darkens the scene at its strength.
+    // `frame` gives the view shown and what the frame extensions see. `target` says what kind of pass
+    // `pass` is.
     void DrawComposite(SDL_GPUCommandBuffer* commandBuffer, SDL_GPURenderPass* pass, SdlGpuTargetSize size,
-                       const PostProcessingLook& look, const FrameDescription& frame, SDL_GPUTexture* ambientOcclusion,
+                       const PostProcessingLook& look, const FrameDescription& frame,
+                       const SdlGpuCompositeOcclusion& occlusion,
                        SdlGpuCompositeTarget target = SdlGpuCompositeTarget::FramePass);
 
     // Replaces the grading table (Render::PostProcessing::LoadGradingTable's

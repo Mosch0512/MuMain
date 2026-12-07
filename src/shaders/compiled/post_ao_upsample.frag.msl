@@ -1,0 +1,139 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+#pragma clang diagnostic ignored "-Wmissing-braces"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+template<typename T, size_t Num>
+struct spvUnsafeArray
+{
+    T elements[Num ? Num : 1];
+    
+    thread T& operator [] (size_t pos) thread
+    {
+        return elements[pos];
+    }
+    constexpr const thread T& operator [] (size_t pos) const thread
+    {
+        return elements[pos];
+    }
+    
+    device T& operator [] (size_t pos) device
+    {
+        return elements[pos];
+    }
+    constexpr const device T& operator [] (size_t pos) const device
+    {
+        return elements[pos];
+    }
+    
+    constexpr const constant T& operator [] (size_t pos) const constant
+    {
+        return elements[pos];
+    }
+    
+    threadgroup T& operator [] (size_t pos) threadgroup
+    {
+        return elements[pos];
+    }
+    constexpr const threadgroup T& operator [] (size_t pos) const threadgroup
+    {
+        return elements[pos];
+    }
+};
+
+struct FSInput
+{
+    float4 pos;
+    float2 uv;
+};
+
+struct AmbientOcclusion
+{
+    float4x4 projection;
+    float4x4 inverseProjection;
+    float2 depthTexelSize;
+    float radius;
+    float padding;
+};
+
+struct main0_out
+{
+    float4 _entryPointOutput [[color(0)]];
+};
+
+struct main0_in
+{
+    float2 input_uv [[user(locn0)]];
+};
+
+static inline __attribute__((always_inline))
+float ViewDistance(thread const float2& uv, texture2d<float> depthTexture, sampler depthSampler, constant AmbientOcclusion& _56)
+{
+    float depth = depthTexture.sample(depthSampler, uv, level(0.0)).x;
+    float4 view = _56.inverseProjection * float4((uv.x * 2.0) - 1.0, 1.0 - (uv.y * 2.0), depth, 1.0);
+    return (-view.z) / view.w;
+}
+
+static inline __attribute__((always_inline))
+float4 _main(thread const FSInput& _input, texture2d<float> depthTexture, sampler depthSampler, constant AmbientOcclusion& _56, texture2d<float> occlusionTexture, sampler occlusionSampler)
+{
+    float2 param = _input.uv;
+    float here = ViewDistance(param, depthTexture, depthSampler, _56);
+    float2 occlusionTexelSize = _56.depthTexelSize * 2.0;
+    float2 texel = (_input.uv / occlusionTexelSize) - float2(0.5);
+    float2 corner = floor(texel);
+    float2 along = texel - corner;
+    float4 blended = float4(0.0);
+    float furthest = 0.0;
+    spvUnsafeArray<float4, 4> values;
+    spvUnsafeArray<float, 4> theres;
+    spvUnsafeArray<float, 4> bilinears;
+    for (int i = 0; i < 4; i++)
+    {
+        float2 _step = float2(float(i & 1), float(i >> 1));
+        float2 at = ((corner + _step) + float2(0.5)) * occlusionTexelSize;
+        values[i] = occlusionTexture.sample(occlusionSampler, at, level(0.0));
+        float2 param_1 = (floor((at / _56.depthTexelSize) + float2(0.25)) + float2(0.5)) * _56.depthTexelSize;
+        theres[i] = ViewDistance(param_1, depthTexture, depthSampler, _56);
+        bilinears[i] = mix(1.0 - along.x, along.x, _step.x) * mix(1.0 - along.y, along.y, _step.y);
+        blended += (values[i] * bilinears[i]);
+        furthest = fast::max(furthest, abs(theres[i] - here));
+    }
+    if (furthest <= (0.00999999977648258209228515625 * here))
+    {
+        return blended;
+    }
+    float2 dx = float2(_56.depthTexelSize.x, 0.0);
+    float2 dy = float2(0.0, _56.depthTexelSize.y);
+    float2 param_2 = _input.uv + dx;
+    float2 param_3 = _input.uv - dx;
+    float2 param_4 = _input.uv + dy;
+    float2 param_5 = _input.uv - dy;
+    float slope = fast::max(fast::min(abs(ViewDistance(param_2, depthTexture, depthSampler, _56) - here), abs(ViewDistance(param_3, depthTexture, depthSampler, _56) - here)), fast::min(abs(ViewDistance(param_4, depthTexture, depthSampler, _56) - here), abs(ViewDistance(param_5, depthTexture, depthSampler, _56) - here)));
+    float tolerance = fast::max(0.00999999977648258209228515625 * here, 3.0 * slope);
+    float4 sum = float4(0.0);
+    float weightSum = 0.0;
+    for (int j = 0; j < 4; j++)
+    {
+        float off = abs(theres[j] - here) / fast::max(tolerance, 0.001000000047497451305389404296875);
+        float weight = (bilinears[j] / (1.0 + (off * off))) + 9.9999997473787516355514526367188e-05;
+        sum += (values[j] * weight);
+        weightSum += weight;
+    }
+    return sum / float4(weightSum);
+}
+
+fragment main0_out main0(main0_in in [[stage_in]], constant AmbientOcclusion& _56 [[buffer(0)]], texture2d<float> depthTexture [[texture(0)]], texture2d<float> occlusionTexture [[texture(1)]], sampler depthSampler [[sampler(0)]], sampler occlusionSampler [[sampler(1)]], float4 gl_FragCoord [[position]])
+{
+    main0_out out = {};
+    FSInput _input;
+    _input.pos = gl_FragCoord;
+    _input.uv = in.input_uv;
+    FSInput param = _input;
+    out._entryPointOutput = _main(param, depthTexture, depthSampler, _56, occlusionTexture, occlusionSampler);
+    return out;
+}
+

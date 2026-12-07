@@ -22,7 +22,7 @@ mu::FrameCapabilities Everything()
     capabilities.hdrScenePipelines = true;
     capabilities.enhancedLighting = true;
     capabilities.bloom = true;
-    capabilities.ambientOcclusion = true;
+    capabilities.sceneDepth = true;
     capabilities.sunShadows = true;
     capabilities.uiModelAtlas = true;
     capabilities.shaderVariant = true;
@@ -129,46 +129,65 @@ TEST_CASE("the revision changes only when a decision does [render][frame_descrip
     CHECK(mu::WithRevision(mu::ResolveFrame({}, resized), previous).revision == 8u);
 }
 
-TEST_CASE("bloom and ambient occlusion are drawn only with the look composited [render][frame_description]")
+TEST_CASE("bloom is drawn only with the look composited [render][frame_description]")
 {
     mu::FrameRequest request;
     request.look.bloomStrength = 0.5f;
-    request.look.ambientOcclusionStrength = 0.5f;
     CHECK_FALSE(mu::ResolveFrame(request, Everything()).bloomSource);
-    CHECK_FALSE(mu::ResolveFrame(request, Everything()).ambientOcclusion);
 
     request.postProcessing = true;
     const mu::FrameDescription frame = mu::ResolveFrame(request, Everything());
     CHECK(frame.bloom);
     CHECK(frame.bloomSource);
-    CHECK(frame.ambientOcclusion);
 
-    // The diagnostic views have no ambient occlusion; the bloom views still draw the bloom.
+    // The bloom views still draw the bloom.
     request.view = mu::PostProcessingView::Bloom;
-    CHECK_FALSE(mu::ResolveFrame(request, Everything()).ambientOcclusion);
     CHECK(mu::ResolveFrame(request, Everything()).bloomSource);
 }
 
-TEST_CASE("ambient occlusion alone still draws the bloom source, unless bloom cannot [render][frame_description]")
+TEST_CASE("a frame extension's bloom source is drawn without bloom, unless bloom cannot [render][frame_description]")
 {
     mu::FrameRequest request;
     request.postProcessing = true;
-    request.look.ambientOcclusionStrength = 0.5f;
+    request.extensionBloomSource = true;
     const mu::FrameDescription frame = mu::ResolveFrame(request, Everything());
     CHECK_FALSE(frame.bloom);
     CHECK(frame.bloomSource);
-    CHECK(frame.ambientOcclusion);
 
     mu::FrameCapabilities noBloom = Everything();
     noBloom.bloom = false;
-    const mu::FrameDescription withoutBloom = mu::ResolveFrame(request, noBloom);
-    CHECK_FALSE(withoutBloom.bloomSource);
-    CHECK(withoutBloom.ambientOcclusion);
+    CHECK_FALSE(mu::ResolveFrame(request, noBloom).bloomSource);
+}
 
-    // Ambient occlusion that cannot be drawn leaves no bloom source behind.
-    mu::FrameCapabilities noOcclusion = Everything();
-    noOcclusion.ambientOcclusion = false;
-    CHECK_FALSE(mu::ResolveFrame(request, noOcclusion).bloomSource);
+TEST_CASE("the frame extensions' needs draw the scene depth and bloom source [render][frame_description]")
+{
+    mu::FrameRequest request;
+    request.extensionSceneDepth = true;
+    request.extensionBloomSource = true;
+    // Without a post-processed scene there is nothing to draw them for.
+    CHECK_FALSE(mu::ResolveFrame(request, Everything()).sceneDepth);
+    CHECK_FALSE(mu::ResolveFrame(request, Everything()).bloomSource);
+
+    request.postProcessing = true;
+    const mu::FrameDescription frame = mu::ResolveFrame(request, Everything());
+    CHECK(frame.sceneDepth);
+    CHECK(frame.bloomSource);
+    CHECK_FALSE(frame.bloom);
+
+    mu::FrameCapabilities noDepth = Everything();
+    noDepth.sceneDepth = false;
+    noDepth.bloom = false;
+    const mu::FrameDescription without = mu::ResolveFrame(request, noDepth);
+    CHECK_FALSE(without.sceneDepth);
+    CHECK_FALSE(without.bloomSource);
+}
+
+TEST_CASE("nothing draws the scene depth unless a frame extension asks [render][frame_description]")
+{
+    mu::FrameRequest request;
+    request.postProcessing = true;
+    request.look.bloomStrength = 0.5f;
+    CHECK_FALSE(mu::ResolveFrame(request, Everything()).sceneDepth);
 }
 
 TEST_CASE("the sun shadow map is drawn only with Enhanced lighting and a prepared map [render][frame_description]")
@@ -230,16 +249,13 @@ TEST_CASE("every frame that is not post-processed keeps the window's size and no
     }
 }
 
-TEST_CASE("the frame decides bloom and ambient occlusion from the look it was resolved with "
-          "[render][frame_description]")
+TEST_CASE("the frame decides bloom from the look it was resolved with [render][frame_description]")
 {
     mu::FrameRequest request;
     request.postProcessing = true;
     request.look.bloomStrength = 0.0f;
-    request.look.ambientOcclusionStrength = 0.0f;
     const mu::FrameDescription before = mu::ResolveFrame(request, Everything());
     CHECK_FALSE(before.bloomSource);
-    CHECK_FALSE(before.ambientOcclusion);
 
     // A strength that changes but switches nothing on or off decides the same frame.
     request.look.bloomStrength = 0.4f;

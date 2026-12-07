@@ -76,13 +76,14 @@ bool SdlGpuAmbientOcclusion::CreatePipelines(SDL_GPUDevice* device, const SdlGpu
         *this = SdlGpuAmbientOcclusion{};
     }
     DestroyPipelines();
-    if (!device || !shaders.fullscreenVertex || !shaders.occlusion || !shaders.blur)
+    if (!device || !shaders.fullscreenVertex || !shaders.occlusion || !shaders.blur || !shaders.upsample)
     {
         return false;
     }
     m_device = device;
     m_occlusionPipeline = BuildPipeline(device, shaders.fullscreenVertex, shaders.occlusion);
     m_blurPipeline = BuildPipeline(device, shaders.fullscreenVertex, shaders.blur);
+    m_upsamplePipeline = BuildPipeline(device, shaders.fullscreenVertex, shaders.upsample);
     if (!m_pointSampler)
     {
         SDL_GPUSamplerCreateInfo info{};
@@ -107,11 +108,12 @@ void SdlGpuAmbientOcclusion::DestroyPipelines()
 {
     ReleasePipeline(m_device, m_occlusionPipeline);
     ReleasePipeline(m_device, m_blurPipeline);
+    ReleasePipeline(m_device, m_upsamplePipeline);
 }
 
 bool SdlGpuAmbientOcclusion::IsAvailable() const
 {
-    return m_occlusionPipeline && m_blurPipeline && m_pointSampler;
+    return m_occlusionPipeline && m_blurPipeline && m_upsamplePipeline && m_pointSampler;
 }
 
 SDL_GPUTexture* SdlGpuAmbientOcclusion::Render(SDL_GPUCommandBuffer* commandBuffer, SDL_GPUTexture* depth,
@@ -132,12 +134,19 @@ SDL_GPUTexture* SdlGpuAmbientOcclusion::Render(SDL_GPUCommandBuffer* commandBuff
     uniform.radius = radius;
 
     const SDL_GPUTextureSamplerBinding occlusionInputs[] = {{depth, m_pointSampler}};
-    if (!RunPass(commandBuffer, m_occlusionPipeline, m_occlusion, occlusionInputs, 1u, uniform))
+    if (!RunPass(commandBuffer, m_occlusionPipeline, m_occlusion, m_size, occlusionInputs, 1u, uniform))
     {
         return nullptr;
     }
     const SDL_GPUTextureSamplerBinding blurInputs[] = {{depth, m_pointSampler}, {m_occlusion, m_pointSampler}};
-    return RunPass(commandBuffer, m_blurPipeline, m_blurred, blurInputs, 2u, uniform) ? m_blurred : nullptr;
+    if (!RunPass(commandBuffer, m_blurPipeline, m_blurred, m_size, blurInputs, 2u, uniform))
+    {
+        return nullptr;
+    }
+    const SDL_GPUTextureSamplerBinding upsampleInputs[] = {{depth, m_pointSampler}, {m_blurred, m_pointSampler}};
+    return RunPass(commandBuffer, m_upsamplePipeline, m_upsampled, m_fullSize, upsampleInputs, 2u, uniform)
+               ? m_upsampled
+               : nullptr;
 }
 
 void SdlGpuAmbientOcclusion::Release()
@@ -155,21 +164,23 @@ void SdlGpuAmbientOcclusion::Release()
 bool SdlGpuAmbientOcclusion::EnsureTargets(SdlGpuTargetSize size)
 {
     const SdlGpuTargetSize half{std::max(size.width / 2u, 1u), std::max(size.height / 2u, 1u)};
-    if (m_occlusion && m_size.width == half.width && m_size.height == half.height)
+    if (m_occlusion && m_fullSize.width == size.width && m_fullSize.height == size.height)
     {
         return true;
     }
     ReleaseTargets();
     m_occlusion = CreateTarget(m_device, half);
     m_blurred = CreateTarget(m_device, half);
-    if (!m_occlusion || !m_blurred)
+    m_upsampled = CreateTarget(m_device, size);
+    if (!m_occlusion || !m_blurred || !m_upsampled)
     {
-        log::Get("render")->error("SDL_gpu -- ambient occlusion targets failed ({}x{}): {}", half.width, half.height,
+        log::Get("render")->error("SDL_gpu -- ambient occlusion targets failed ({}x{}): {}", size.width, size.height,
                                   SDL_GetError());
         ReleaseTargets();
         return false;
     }
     m_size = half;
+    m_fullSize = size;
     return true;
 }
 
@@ -177,12 +188,15 @@ void SdlGpuAmbientOcclusion::ReleaseTargets()
 {
     ReleaseTexture(m_device, m_occlusion);
     ReleaseTexture(m_device, m_blurred);
+    ReleaseTexture(m_device, m_upsampled);
     m_size = {};
+    m_fullSize = {};
 }
 
 bool SdlGpuAmbientOcclusion::RunPass(SDL_GPUCommandBuffer* commandBuffer, SDL_GPUGraphicsPipeline* pipeline,
-                                     SDL_GPUTexture* target, const SDL_GPUTextureSamplerBinding* inputs,
-                                     Uint32 inputCount, const SdlGpuAmbientOcclusionUniform& uniform)
+                                     SDL_GPUTexture* target, SdlGpuTargetSize targetSize,
+                                     const SDL_GPUTextureSamplerBinding* inputs, Uint32 inputCount,
+                                     const SdlGpuAmbientOcclusionUniform& uniform)
 {
     SDL_GPUColorTargetInfo colorTarget{};
     colorTarget.texture = target;
@@ -194,9 +208,9 @@ bool SdlGpuAmbientOcclusion::RunPass(SDL_GPUCommandBuffer* commandBuffer, SDL_GP
     {
         return false;
     }
-    const SDL_GPUViewport viewport{0.0f, 0.0f, static_cast<float>(m_size.width), static_cast<float>(m_size.height),
-                                   0.0f, 1.0f};
-    const SDL_Rect scissor{0, 0, static_cast<int>(m_size.width), static_cast<int>(m_size.height)};
+    const SDL_GPUViewport viewport{
+        0.0f, 0.0f, static_cast<float>(targetSize.width), static_cast<float>(targetSize.height), 0.0f, 1.0f};
+    const SDL_Rect scissor{0, 0, static_cast<int>(targetSize.width), static_cast<int>(targetSize.height)};
     SDL_SetGPUViewport(pass, &viewport);
     SDL_SetGPUScissor(pass, &scissor);
     SDL_BindGPUGraphicsPipeline(pass, pipeline);

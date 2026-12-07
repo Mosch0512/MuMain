@@ -18,9 +18,9 @@ bool SetPostProcessingEnabled(bool enabled);
 // renderer. Call once per frame, before the scene's end.
 void SubmitPostProcessingLook();
 
-// `$post view scene|source|bloom`: for diagnosis, shows the bloom source (the
-// additive draws alone) or the blurred bloom in place of the scene. Not saved;
-// false for an unknown view name.
+// `$post view scene|source|bloom|occlusion`: for diagnosis, shows the bloom source
+// (the additive draws alone), the blurred bloom or the ambient occlusion in place
+// of the scene. Not saved; false for an unknown view name.
 bool SetPostProcessingView(std::wstring_view name);
 
 } // namespace Render::PostProcessing

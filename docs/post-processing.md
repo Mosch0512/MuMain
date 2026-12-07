@@ -44,9 +44,10 @@ Developer builds (control socket or DevEditor) have, for the session only:
 `$post on|off` (post-processing alone, cleared by choosing a look),
 `$bloom <value>` and `$bloom falloff <value>` (the look profile's values), and
 for diagnosis `$post view source` (only what feeds the bloom: the additive
-effects, black elsewhere), `$post view bloom` (the blurred glow) and
-`$post view scene` (back). The views need post-processing on and a bloom
-strength above 0.
+effects, black elsewhere), `$post view bloom` (the blurred glow),
+`$post view occlusion` (the ambient occlusion: red open, black hidden) and
+`$post view scene` (back). The bloom views need post-processing on and a bloom
+strength above 0; the occlusion view needs ambient occlusion on.
 
 ## Edge smoothing
 
@@ -65,7 +66,7 @@ smoothing (FXAA)" under the Anti-aliasing row, or types `$fxaa on`
 including none, and with bloom and colour grading switched off: the frame then
 takes the post-processed path with a composite that changes nothing, so it
 looks as without post-processing apart from the smoothed edges. The diagnostic
-views (`$post view source` and `$post view bloom`) are shown unsmoothed.
+views (`$post view source`, `bloom` and `occlusion`) are shown unsmoothed.
 
 The pass reads one full-size image in the frame's format, through one sampler,
 so it adds a single sampler slot to the frame whatever the scene holds. If the

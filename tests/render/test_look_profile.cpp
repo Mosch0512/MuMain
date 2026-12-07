@@ -3,6 +3,7 @@
 #include "doctest.h"
 
 #include "Data/GameData/MapData/LookProfile.h"
+#include "Render/Lighting/AmbientOcclusion.h"
 #include "Render/Lighting/DynamicLightHistory.h"
 #include "Render/Lighting/DynamicLightSelection.h"
 #include "Render/Lighting/LightMoodScales.h"
@@ -66,7 +67,7 @@ TEST_CASE("the look profile's built-in values are the renderer's values before i
     CHECK(BuiltIn(LookValue::GradingStrength) == 1.0);
     // Ambient occlusion: off, at the renderer's default reach.
     CHECK(BuiltIn(LookValue::AmbientOcclusionStrength) == 0.0);
-    CHECK(BuiltInFloat(LookValue::AmbientOcclusionRadius) == mu::PostProcessingLook{}.ambientOcclusionRadius);
+    CHECK(BuiltInFloat(LookValue::AmbientOcclusionRadius) == Render::Lighting::AmbientOcclusion::Look{}.radius);
     // Sun shadows: off.
     CHECK(BuiltIn(LookValue::SunShadowStrength) == 0.0);
 }

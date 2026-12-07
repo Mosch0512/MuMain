@@ -169,8 +169,20 @@ function(mu_expect_renderer_metadata shader_name expected_samplers expected_stor
         "createShader\\(\"${source_name}\",[ \t\r\n]*\"${stage}\",[ \t\r\n]*SDL_GPU_SHADERSTAGE_[A-Z]+,[ \t\r\n]*([0-9]+),[ \t\r\n]*([0-9]+),[ \t\r\n]*([0-9]+),"
         metadata_match "${renderer_source}")
     if(metadata_match STREQUAL "")
-        mu_add_shader_validation_error("${shader_name}: LoadShaders() metadata not found")
-        return()
+        # A frame extension's shader, loaded through mu::ShaderLoader (no storage buffers).
+        set(loader_stage Vertex)
+        if(stage STREQUAL "frag")
+            set(loader_stage Fragment)
+        endif()
+        string(REGEX MATCH
+            "Load\\(\"${source_name}\",[ \t\r\n]*ShaderStage::${loader_stage},[ \t\r\n]*([0-9]+)u,[ \t\r\n]*([0-9]+)u\\)"
+            metadata_match "${extension_sources}")
+        if(metadata_match STREQUAL "")
+            mu_add_shader_validation_error("${shader_name}: LoadShaders() or frame extension metadata not found")
+            return()
+        endif()
+        set(CMAKE_MATCH_3 "${CMAKE_MATCH_2}")
+        set(CMAKE_MATCH_2 0)
     endif()
 
     if(NOT CMAKE_MATCH_1 EQUAL expected_samplers
@@ -279,6 +291,14 @@ function(mu_expect_msl_layout shader_name stage msl input_locations sampler_coun
 endfunction()
 
 file(READ "${MU_RENDERER_SOURCE}" renderer_source)
+# The frame extensions that load their own shaders (mu::ShaderLoader), anywhere under Render/.
+get_filename_component(renderer_dir "${MU_RENDERER_SOURCE}" DIRECTORY)
+file(GLOB_RECURSE extension_files "${renderer_dir}/../*.cpp")
+set(extension_sources "")
+foreach(extension_file IN LISTS extension_files)
+    file(READ "${extension_file}" extension_source)
+    string(APPEND extension_sources "${extension_source}")
+endforeach()
 if(NOT blob_mode)
     file(MAKE_DIRECTORY "${MU_SHADER_REFLECTION_OUTPUT_DIR}")
 endif()
@@ -309,6 +329,7 @@ set(shader_specs
     "post_composite.frag|frag||5|0|1"
     "post_ao.frag|frag||1|0|1"
     "post_ao_blur.frag|frag||2|0|1"
+    "post_ao_upsample.frag|frag||2|0|1"
     "post_fxaa.frag|frag||1|0|1"
     "post_fsr_easu.frag|frag||1|0|1"
     "post_fsr_rcas.frag|frag||1|0|1"
