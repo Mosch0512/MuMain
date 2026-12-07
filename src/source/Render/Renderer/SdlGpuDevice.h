@@ -8,6 +8,7 @@
 #include <SDL3/SDL_properties.h>
 
 #include <span>
+#include <string>
 
 struct SDL_GPUDevice;
 
@@ -51,4 +52,9 @@ const Features& Current();
 // last: its NoClipCopy() when the device has no clip distances and the shader
 // has one, else `name` itself.
 const char* VertexShaderAsset(const char* name);
+
+// Each Vulkan GPU here with the Vulkan 1.0 features SDL_gpu asks for that it lacks, joined by "; ",
+// e.g. "Mali-G715 (Vulkan 1.3): missing depthClamp, shaderClipDistance". Empty when Vulkan can't be
+// queried (no loader, or a build without Vulkan's headers).
+std::string DescribeMissingVulkanFeatures();
 } // namespace Render::GpuDevice

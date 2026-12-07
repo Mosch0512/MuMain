@@ -2201,6 +2201,11 @@ public:
         if (!s_device)
         {
             mu::log::Get("render")->error("SDL_gpu -- device creation failed: {}", SDL_GetError());
+            const std::string missingFeatures = Render::GpuDevice::DescribeMissingVulkanFeatures();
+            if (!missingFeatures.empty())
+            {
+                mu::log::Get("render")->error("SDL_gpu -- {}", missingFeatures);
+            }
             return false;
         }
 
