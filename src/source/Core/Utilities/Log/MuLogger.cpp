@@ -12,6 +12,7 @@
 #include <spdlog/details/log_msg_buffer.h>
 #include <spdlog/sinks/base_sink.h>
 #include <spdlog/sinks/dist_sink.h>
+#include <spdlog/sinks/ringbuffer_sink.h>
 #include <spdlog/sinks/rotating_file_sink.h>
 #include <spdlog/sinks/stdout_sinks.h>
 
@@ -89,6 +90,17 @@ private:
     spdlog::sink_ptr m_target;
 };
 
+// How many error lines RecentErrors() keeps.
+constexpr std::size_t kRecentErrorCount = 5;
+
+std::shared_ptr<spdlog::sinks::ringbuffer_sink_mt> CreateRecentErrorSink()
+{
+    auto sink = std::make_shared<spdlog::sinks::ringbuffer_sink_mt>(kRecentErrorCount);
+    sink->set_level(spdlog::level::err);
+    sink->set_pattern("[%n] %v");
+    return sink;
+}
+
 struct LoggerState
 {
     std::mutex mutex;
@@ -96,6 +108,8 @@ struct LoggerState
     std::shared_ptr<EarlySink> early = std::make_shared<EarlySink>();
     std::shared_ptr<spdlog::sinks::dist_sink_mt> sink =
         std::make_shared<spdlog::sinks::dist_sink_mt>(std::vector<spdlog::sink_ptr>{early});
+    // Init adds it beside the log file, so it keeps the errors logged from then on.
+    std::shared_ptr<spdlog::sinks::ringbuffer_sink_mt> recentErrors = CreateRecentErrorSink();
     bool explicitlyInitialized = false;
 };
 
@@ -150,6 +164,7 @@ void Init(const std::filesystem::path& logDirectory, std::vector<spdlog::sink_pt
     sinks.insert(sinks.begin(), sink);
     const std::size_t dropped = state.early->ForwardTo(std::make_shared<spdlog::sinks::dist_sink_mt>(sinks), replayTo);
     state.sink->set_sinks(sinks);
+    state.sink->add_sink(state.recentErrors);
 
     for (const char* name : kLoggerNames)
     {
@@ -188,5 +203,16 @@ std::shared_ptr<spdlog::logger> Get(const std::string& name)
     std::lock_guard lock(state.mutex);
     const auto found = state.loggers.find(name);
     return found != state.loggers.end() ? found->second : CreateLogger(state, name);
+}
+
+std::vector<std::string> RecentErrors()
+{
+    std::vector<std::string> messages = State().recentErrors->last_formatted();
+    for (std::string& message : messages)
+    {
+        while (!message.empty() && (message.back() == '\n' || message.back() == '\r'))
+            message.pop_back();
+    }
+    return messages;
 }
 } // namespace mu::log

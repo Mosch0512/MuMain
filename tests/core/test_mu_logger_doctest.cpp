@@ -269,3 +269,26 @@ TEST_CASE("a target's log sinks get the lines from before Init and after it")
     CHECK(logContents.find("target sink: before Init") < logContents.find("target sink: after Init"));
     std::filesystem::remove_all(directory);
 }
+
+TEST_CASE("RecentErrors keeps the last five errors of any logger, oldest first")
+{
+    const auto directory = TestDirectory("mu_logger_recent_errors");
+    std::filesystem::remove_all(directory);
+    mu::log::Init(directory);
+    MU_LOG_ERROR(mu::log::Get("core"), "recent error 1");
+    MU_LOG_WARN(mu::log::Get("core"), "a warning is not an error");
+    for (int i = 2; i <= 6; ++i)
+        MU_LOG_ERROR(mu::log::Get(i % 2 == 0 ? "render" : "core"), "recent error {}", i);
+    mu::log::Shutdown();
+
+    const std::vector<std::string> errors = mu::log::RecentErrors();
+    REQUIRE(errors.size() == 5);
+    CHECK(errors.front() == "[render] recent error 2");
+    CHECK(errors.back() == "[render] recent error 6");
+    for (const std::string& error : errors)
+    {
+        CHECK(error.find("warning") == std::string::npos);
+        CHECK(error.find('\n') == std::string::npos);
+    }
+    std::filesystem::remove_all(directory);
+}
