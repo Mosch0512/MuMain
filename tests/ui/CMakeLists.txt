@@ -184,9 +184,18 @@ mu_add_test(
     SOURCES
         test_rml_stacking_order.cpp
         ${CMAKE_SOURCE_DIR}/src/source/UI/RmlBridge/RmlStackingOrder.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/UI/Core/UiExtension.cpp
 )
 target_compile_definitions(rml_stacking_order_tests PRIVATE
     MU_CLIENT_SOURCE_DIR="${CMAKE_SOURCE_DIR}/src/source"
+)
+
+mu_add_test(
+    NAME ui_extension_tests
+    SOURCES
+        test_ui_extension.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/UI/Core/UiExtension.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/UI/RmlBridge/RmlStackingOrder.cpp
 )
 
 mu_add_test(

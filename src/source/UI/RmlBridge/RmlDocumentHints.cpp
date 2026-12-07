@@ -2,6 +2,7 @@
 #include "UI/RmlBridge/RmlDocumentHints.h"
 
 #include "Render/Textures/ZzzOpenglUtil.h"
+#include "UI/Core/UiExtension.h"
 #include "UI/RmlBridge/RmlElementBox.h"
 #include "UI/RmlBridge/RmlTooltip.h"
 #include "UI/RmlBridge/RmlTooltipPlacement.h"
@@ -61,6 +62,11 @@ float UnitAt(Rml::Element& element, const Rml::Context& context, float drawnWidt
 
 void Update(Rml::Context& context)
 {
+    if (!mu::ui::ShowsHoverHintsFor(mu::ui::UiExtensions()))
+    {
+        Tooltip::Hide(&s_Owner);
+        return;
+    }
     Rml::Element* element = HintedElement(context.GetHoverElement());
     Rml::Vector2f offset, size;
     if (!element || !element->IsVisible(true) || !DrawnContentBox(*element, offset, size))
