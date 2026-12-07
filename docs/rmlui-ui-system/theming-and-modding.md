@@ -483,10 +483,12 @@ their element's drawn size; choose their scaling deliberately.
 - **Every themed document belongs to a `ThemedView`**, so `$theme` covers all of them; a new
   window declares one.
 - **Theme identity must never drive C++ branching** — `architecture-principles.md` §30. Where a
-  theme must change C++ behaviour, it declares a capability in `theme.ini` (`NativeTextSize` is the
-  one in use). Prefer removing the need: the main frame's `ProvidesOwnIconChrome` existed only so
-  C++ could skip drawing legacy chrome for the modern theme, and went away once that chrome was
-  RCSS in the legacy theme's own stylesheet.
+  theme must change C++ behaviour, it declares a capability in `theme.ini`: `NativeTextSize` sizes
+  opted-in documents' text like the original client's, and `KeepsHelperBar` keeps the MU Helper bar
+  shown beside the wide window layouts the original hides it for, in a theme whose layout gives the
+  bar a place of its own. Prefer removing the need: the main frame's `ProvidesOwnIconChrome`
+  existed only so C++ could skip drawing legacy chrome for the modern theme, and went away once that
+  chrome was RCSS in the legacy theme's own stylesheet.
 - **RmlUi renders last in the frame**, so native content that must sit *in* a window's stacking
   goes into a `UI::RmlBridge::RenderTarget` the document shows: live 3D and a window's remaining
   native 2D alike, so every document is in the one RmlUi context.

@@ -57,17 +57,27 @@ std::string& ActiveThemeNameStorage()
     return name;
 }
 
-bool ComputeUsesNativeTextSize(const std::string& themeName)
+// theme.ini [Capabilities] keys (see ThemeUsesNativeTextSize() and ThemeKeepsHelperBar()).
+constexpr const char* NativeTextSizeCapability = "NativeTextSize";
+constexpr const char* KeepsHelperBarCapability = "KeepsHelperBar";
+
+bool ReadCapability(const std::string& themeName, const char* key)
 {
     const ThemeInheritance theme(std::filesystem::path("Data/Interface/RmlUi/themes") / themeName);
-    const auto setting = theme.GetSetting("Capabilities", "NativeTextSize");
+    const auto setting = theme.GetSetting("Capabilities", key);
     return setting && std::strtol(setting->value.c_str(), nullptr, 10) != 0;
 }
 
 bool& UsesNativeTextSizeStorage()
 {
-    static bool usesNativeTextSize = ComputeUsesNativeTextSize(ActiveThemeNameStorage());
+    static bool usesNativeTextSize = ReadCapability(ActiveThemeNameStorage(), NativeTextSizeCapability);
     return usesNativeTextSize;
+}
+
+bool& KeepsHelperBarStorage()
+{
+    static bool keepsHelperBar = ReadCapability(ActiveThemeNameStorage(), KeepsHelperBarCapability);
+    return keepsHelperBar;
 }
 
 // The active theme's chain, for its [Stacking] entries: read once per theme, not on every
@@ -129,10 +139,16 @@ bool ThemeUsesNativeTextSize()
     return UsesNativeTextSizeStorage();
 }
 
+bool ThemeKeepsHelperBar()
+{
+    return KeepsHelperBarStorage();
+}
+
 void SetActiveThemeName(const std::string& themeName)
 {
     ActiveThemeNameStorage() = ToLower(themeName);
-    UsesNativeTextSizeStorage() = ComputeUsesNativeTextSize(ActiveThemeNameStorage());
+    UsesNativeTextSizeStorage() = ReadCapability(ActiveThemeNameStorage(), NativeTextSizeCapability);
+    KeepsHelperBarStorage() = ReadCapability(ActiveThemeNameStorage(), KeepsHelperBarCapability);
     ActiveThemeInheritanceStorage().reset();
 
     // Both themes deliberately reuse the same <template name="..."> for a shared concept

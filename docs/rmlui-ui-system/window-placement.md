@@ -202,7 +202,8 @@ Every rule in `CSystem::Show()`/`Hide()` is one of three kinds:
 | Checks | `IsImpossible*Interface()` |
 
 Remaining C++ arrangement rules: the MU Helper bar hiding for a fourth column
-(`ShouldHideMuHelperBar()`, only matters to legacy with a reserved header) and the help panels'
+(`ShouldHideMuHelperBar()`, only matters to legacy with a reserved header; a theme that gives the
+bar a place of its own keeps it with `KeepsHelperBar=1` in `theme.ini`) and the help panels'
 mutual exclusion. Unchecked: Chaos Castle's timer closes the chat input — overlap or event rule.
 
 ## 8. Dragging and saved positions

@@ -463,6 +463,33 @@ TEST_CASE("sparse themes load parent markup with child templates and reload toke
     CHECK(view.Document()->GetElementById("colored")->GetComputedValues().color() == Rml::Colourb(0x98, 0x76, 0x54));
 }
 
+TEST_CASE("a theme keeps the MU Helper bar through KeepsHelperBar, inherited like any capability [ui][rml-theme]")
+{
+    Fixture fixture;
+    fixture.Write(fixture.Theme("docked") / "base.rcss", "");
+    fixture.Write(fixture.Theme("docked") / "theme.ini", "[Capabilities]\nKeepsHelperBar=1\n");
+    fixture.Write(fixture.Theme("inherits") / "theme.ini", "[Theme]\nBase=docked\n");
+    fixture.Write(fixture.Theme("hides") / "theme.ini", "[Theme]\nBase=docked\n[Capabilities]\nKeepsHelperBar=0\n");
+    fixture.Write(fixture.Theme("plain") / "base.rcss", "");
+    fixture.ActivateRoot();
+
+    UI::RmlBridge::SetActiveThemeName("docked");
+    CHECK(UI::RmlBridge::ThemeKeepsHelperBar());
+    UI::RmlBridge::SetActiveThemeName("inherits");
+    CHECK(UI::RmlBridge::ThemeKeepsHelperBar());
+    UI::RmlBridge::SetActiveThemeName("hides");
+    CHECK_FALSE(UI::RmlBridge::ThemeKeepsHelperBar());
+    UI::RmlBridge::SetActiveThemeName("plain");
+    CHECK_FALSE(UI::RmlBridge::ThemeKeepsHelperBar());
+
+    // The bundled themes hide the bar beside wide windows, as the original did.
+    for (const char* bundled : {"legacy", "modern"})
+    {
+        const UI::RmlBridge::ThemeInheritance theme(std::filesystem::path(MU_RMLUI_DIR) / "themes" / bundled);
+        CHECK_FALSE(theme.GetSetting("Capabilities", "KeepsHelperBar").has_value());
+    }
+}
+
 TEST_CASE("system font paths expand environment variables and missing files remain optional [ui][rml-theme]")
 {
     Fixture fixture;
