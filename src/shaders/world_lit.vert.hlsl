@@ -13,7 +13,9 @@ struct VSOutput
     float eyeDepth : TEXCOORD3;
     float3 worldPosition : TEXCOORD4;
     float3 darkening : TEXCOORD5;
+#ifndef MU_NO_CLIP_DISTANCE
     float clipDist : SV_ClipDistance0;
+#endif
 };
 VSOutput main(VSInput input)
 {
@@ -22,7 +24,9 @@ VSOutput main(VSInput input)
     o.uv = input.uv;
     o.color = input.color;
     // Near-plane user clip, as in basic_textured.vert.
+#ifndef MU_NO_CLIP_DISTANCE
     o.clipDist = o.pos.w - 1.0;
+#endif
     const float dist = abs(o.pos.w);
     const float range = fogEnd - fogStart;
     o.fogFactor = (range > 0.001) ? saturate((fogEnd - dist) / range) : 1.0;

@@ -1,0 +1,130 @@
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct Skinning
+{
+    float4x4 mvp;
+    float4 bodyOriginAndScale;
+    float4 boneScaleAndRestPoseScale;
+    uint4 palette;
+    float4 lightDirection;
+    float4 fogParameters;
+    uint4 textureCoordinateMode;
+    float4 chromeParameters;
+    float4 textureCoordinateParameters;
+};
+
+struct Shadow
+{
+    float4 shadowOrigin;
+    float4 shadowProjection;
+};
+
+struct boneRows
+{
+    float4 _data[1];
+};
+
+struct terrainWords
+{
+    uint _data[1];
+};
+
+constant float3 _998 = {};
+
+struct main0_out
+{
+    float2 _entryPointOutput_uv [[user(locn0)]];
+    float4 _entryPointOutput_color [[user(locn1)]];
+    float _entryPointOutput_fogFactor [[user(locn2)]];
+    float4 gl_Position [[position]];
+};
+
+struct main0_in
+{
+    float3 input_pos [[attribute(0)]];
+    float4 input_color [[attribute(3)]];
+    int input_positionBoneIndex [[attribute(4)]];
+};
+
+vertex main0_out main0(main0_in in [[stage_in]], constant Skinning& _68 [[buffer(0)]], constant Shadow& _80 [[buffer(1)]], const device boneRows& boneRows_1 [[buffer(2)]], const device terrainWords& terrainWords_1 [[buffer(3)]])
+{
+    main0_out out = {};
+    float3 _995;
+    do
+    {
+        if ((in.input_positionBoneIndex < 0) || (in.input_positionBoneIndex >= int(_68.palette.y)))
+        {
+            _995 = in.input_pos;
+            break;
+        }
+        uint _584 = _68.palette.x + (uint(in.input_positionBoneIndex) * 3u);
+        uint _588 = _584 + 1u;
+        uint _591 = _584 + 2u;
+        float3 _993;
+        if (_68.boneScaleAndRestPoseScale.x == 1.0)
+        {
+            float4 _609 = float4(in.input_pos * ((_68.boneScaleAndRestPoseScale.y != 0.0) ? _68.boneScaleAndRestPoseScale.y : 1.0), 1.0);
+            _993 = float3(dot(boneRows_1._data[_584], _609), dot(boneRows_1._data[_588], _609), dot(boneRows_1._data[_591], _609));
+        }
+        else
+        {
+            _993 = (float3(dot(boneRows_1._data[_584].xyz, in.input_pos), dot(boneRows_1._data[_588].xyz, in.input_pos), dot(boneRows_1._data[_591].xyz, in.input_pos)) * _68.boneScaleAndRestPoseScale.x) + float3(boneRows_1._data[_584].w, boneRows_1._data[_588].w, boneRows_1._data[_591].w);
+        }
+        float3 _994;
+        if (_68.palette.z != 0u)
+        {
+            _994 = _68.bodyOriginAndScale.xyz + (_993 * _68.bodyOriginAndScale.w);
+        }
+        else
+        {
+            _994 = _993;
+        }
+        _995 = _994;
+        break;
+    } while(false);
+    float3 _687 = _995 - _80.shadowOrigin.xyz;
+    float2 _694 = float2(cos(_80.shadowProjection.w), sin(_80.shadowProjection.w));
+    float2 _716 = _687.xy + (_694 * ((_687.z * (dot(_687.xy, _694) + _80.shadowProjection.x)) / (_687.z - _80.shadowProjection.y)));
+    float3 _984;
+    _984.x = _716.x;
+    _984.y = _716.y;
+    float3 _725 = _984 + _80.shadowOrigin.xyz;
+    float _512 = _725.x;
+    float _514 = _725.y;
+    float _996;
+    do
+    {
+        if (((_80.shadowProjection.z == 0.0) || (_512 < 0.0)) || (_514 < 0.0))
+        {
+            _996 = 0.0;
+            break;
+        }
+        float _763 = _512 * 0.00999999977648258209228515625;
+        float _765 = _514 * 0.00999999977648258209228515625;
+        int _767 = int(_763);
+        int _769 = int(_765);
+        uint _774 = uint((_769 * 256) + _767);
+        if ((_774 >= 65536u) || (((terrainWords_1._data[65536u + (_774 >> uint(5))] >> (_774 & 31u)) & 1u) != 0u))
+        {
+            _996 = _80.shadowOrigin.w;
+            break;
+        }
+        float _798 = _765 - float(_769);
+        float _855 = as_type<float>(terrainWords_1._data[(uint(_769 & 255) * 256u) + uint(_767 & 255)]);
+        float _891 = as_type<float>(terrainWords_1._data[(uint(_769 & 255) * 256u) + uint((_767 + 1) & 255)]);
+        float _821 = _855 + ((as_type<float>(terrainWords_1._data[(uint((_769 + 1) & 255) * 256u) + uint(_767 & 255)]) - _855) * _798);
+        _996 = _821 + (((_891 + ((as_type<float>(terrainWords_1._data[(uint((_769 + 1) & 255) * 256u) + uint((_767 + 1) & 255)]) - _891) * _798)) - _821) * (_763 - float(_767)));
+        break;
+    } while(false);
+    float4 _924 = _68.mvp * float4(_725.xy, _996 + 5.0, 1.0);
+    float _529 = _68.fogParameters.y - _68.fogParameters.x;
+    out.gl_Position = _924;
+    out._entryPointOutput_uv = float2(0.0);
+    out._entryPointOutput_color = in.input_color;
+    out._entryPointOutput_fogFactor = (_529 > 0.001000000047497451305389404296875) ? fast::clamp((_68.fogParameters.y - abs(_924.w)) / _529, 0.0, 1.0) : 1.0;
+    return out;
+}
+

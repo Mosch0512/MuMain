@@ -15,7 +15,9 @@ struct VSOutput
     float fogFactor : TEXCOORD2;
     // Eye-space depth for per-pixel (Enhanced) fog; basic_textured.frag ignores it.
     float eyeDepth : TEXCOORD3;
+#ifndef MU_NO_CLIP_DISTANCE
     float clipDist : SV_ClipDistance0;
+#endif
 };
 VSOutput main(VSInput input)
 {
@@ -28,7 +30,9 @@ VSOutput main(VSInput input)
     // For perspective, clip-space w = -eye_z. Positive w = in front of camera.
     // Clip at w = near threshold to discard geometry behind or too close to camera.
     // This replaces OpenGL's automatic guard-band near-plane clipping.
+#ifndef MU_NO_CLIP_DISTANCE
     o.clipDist = o.pos.w - 1.0;
+#endif
 
     // Story 7.9.7 (AC-7): Linear fog using eye-space distance.
     float dist = abs(o.pos.w);

@@ -1,0 +1,170 @@
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct Skinning
+{
+    float4x4 mvp;
+    float4 bodyOriginAndScale;
+    float4 boneScaleAndRestPoseScale;
+    uint4 palette;
+    float4 lightDirection;
+    float4 fogParameters;
+    uint4 textureCoordinateMode;
+    float4 chromeParameters;
+    float4 textureCoordinateParameters;
+};
+
+struct Shadow
+{
+    float4 shadowOrigin;
+    float4 shadowProjection;
+};
+
+struct boneRows
+{
+    float4 _data[1];
+};
+
+struct terrainWords
+{
+    uint _data[1];
+};
+
+constant float3 _1249 = {};
+
+struct main0_out
+{
+    float2 _entryPointOutput_uv [[user(locn0)]];
+    float4 _entryPointOutput_color [[user(locn1)]];
+    float _entryPointOutput_fogFactor [[user(locn2)]];
+    float4 gl_Position [[position]];
+};
+
+struct main0_in
+{
+    float3 input_pos [[attribute(0)]];
+    float4 input_color [[attribute(3)]];
+    int input_positionBoneIndex [[attribute(4)]];
+    uint4 input_joints [[attribute(6)]];
+    float4 input_weights [[attribute(7)]];
+};
+
+vertex main0_out main0(main0_in in [[stage_in]], constant Skinning& _76 [[buffer(0)]], constant Shadow& _88 [[buffer(1)]], const device boneRows& boneRows_1 [[buffer(2)]], const device terrainWords& terrainWords_1 [[buffer(3)]])
+{
+    main0_out out = {};
+    float3 _1244;
+    do
+    {
+        if (in.input_weights.x > 0.0)
+        {
+            uint4 _663 = in.input_joints;
+            float4 _664 = in.input_weights;
+            float4 _702 = float4(in.input_pos, 1.0);
+            float3 _1242;
+            _1242 = float3(0.0);
+            float3 _1248;
+            for (uint _1241 = 0u; _1241 < 4u; _1242 = _1248, _1241++)
+            {
+                if ((_664[_1241] > 0.0) && (_663[_1241] < _76.palette.y))
+                {
+                    uint _726 = _76.palette.x + (_663[_1241] * 3u);
+                    _1248 = _1242 + (float3(dot(boneRows_1._data[_726], _702), dot(boneRows_1._data[_726 + 1u], _702), dot(boneRows_1._data[_726 + 2u], _702)) * _664[_1241]);
+                }
+                else
+                {
+                    _1248 = _1242;
+                }
+            }
+            float3 _1243;
+            if (_76.palette.z != 0u)
+            {
+                _1243 = _76.bodyOriginAndScale.xyz + (_1242 * _76.bodyOriginAndScale.w);
+            }
+            else
+            {
+                _1243 = _1242;
+            }
+            _1244 = _1243;
+            break;
+        }
+        float3 _1240;
+        do
+        {
+            if ((in.input_positionBoneIndex < 0) || (in.input_positionBoneIndex >= int(_76.palette.y)))
+            {
+                _1240 = in.input_pos;
+                break;
+            }
+            uint _813 = _76.palette.x + (uint(in.input_positionBoneIndex) * 3u);
+            uint _817 = _813 + 1u;
+            uint _820 = _813 + 2u;
+            float3 _1238;
+            if (_76.boneScaleAndRestPoseScale.x == 1.0)
+            {
+                float4 _838 = float4(in.input_pos * ((_76.boneScaleAndRestPoseScale.y != 0.0) ? _76.boneScaleAndRestPoseScale.y : 1.0), 1.0);
+                _1238 = float3(dot(boneRows_1._data[_813], _838), dot(boneRows_1._data[_817], _838), dot(boneRows_1._data[_820], _838));
+            }
+            else
+            {
+                _1238 = (float3(dot(boneRows_1._data[_813].xyz, in.input_pos), dot(boneRows_1._data[_817].xyz, in.input_pos), dot(boneRows_1._data[_820].xyz, in.input_pos)) * _76.boneScaleAndRestPoseScale.x) + float3(boneRows_1._data[_813].w, boneRows_1._data[_817].w, boneRows_1._data[_820].w);
+            }
+            float3 _1239;
+            if (_76.palette.z != 0u)
+            {
+                _1239 = _76.bodyOriginAndScale.xyz + (_1238 * _76.bodyOriginAndScale.w);
+            }
+            else
+            {
+                _1239 = _1238;
+            }
+            _1240 = _1239;
+            break;
+        } while(false);
+        _1244 = _1240;
+        break;
+    } while(false);
+    float3 _916 = _1244 - _88.shadowOrigin.xyz;
+    float2 _923 = float2(cos(_88.shadowProjection.w), sin(_88.shadowProjection.w));
+    float2 _945 = _916.xy + (_923 * ((_916.z * (dot(_916.xy, _923) + _88.shadowProjection.x)) / (_916.z - _88.shadowProjection.y)));
+    float3 _1229;
+    _1229.x = _945.x;
+    _1229.y = _945.y;
+    float3 _954 = _1229 + _88.shadowOrigin.xyz;
+    float _628 = _954.x;
+    float _630 = _954.y;
+    float _1245;
+    do
+    {
+        if (((_88.shadowProjection.z == 0.0) || (_628 < 0.0)) || (_630 < 0.0))
+        {
+            _1245 = 0.0;
+            break;
+        }
+        float _992 = _628 * 0.00999999977648258209228515625;
+        float _994 = _630 * 0.00999999977648258209228515625;
+        int _996 = int(_992);
+        int _998 = int(_994);
+        uint _1003 = uint((_998 * 256) + _996);
+        if ((_1003 >= 65536u) || (((terrainWords_1._data[65536u + (_1003 >> uint(5))] >> (_1003 & 31u)) & 1u) != 0u))
+        {
+            _1245 = _88.shadowOrigin.w;
+            break;
+        }
+        float _1027 = _994 - float(_998);
+        float _1084 = as_type<float>(terrainWords_1._data[(uint(_998 & 255) * 256u) + uint(_996 & 255)]);
+        float _1120 = as_type<float>(terrainWords_1._data[(uint(_998 & 255) * 256u) + uint((_996 + 1) & 255)]);
+        float _1050 = _1084 + ((as_type<float>(terrainWords_1._data[(uint((_998 + 1) & 255) * 256u) + uint(_996 & 255)]) - _1084) * _1027);
+        _1245 = _1050 + (((_1120 + ((as_type<float>(terrainWords_1._data[(uint((_998 + 1) & 255) * 256u) + uint((_996 + 1) & 255)]) - _1120) * _1027)) - _1050) * (_992 - float(_996)));
+        break;
+    } while(false);
+    float4 _1153 = _76.mvp * float4(_954.xy, _1245 + 5.0, 1.0);
+    float _645 = _76.fogParameters.y - _76.fogParameters.x;
+    out.gl_Position = _1153;
+    out._entryPointOutput_uv = float2(0.0);
+    out._entryPointOutput_color = in.input_color;
+    out._entryPointOutput_fogFactor = (_645 > 0.001000000047497451305389404296875) ? fast::clamp((_76.fogParameters.y - abs(_1153.w)) / _645, 0.0, 1.0) : 1.0;
+    return out;
+}
+
