@@ -2136,6 +2136,19 @@ static std::string InitializeWorkingDirectoryAndLog()
     return contentRoot;
 }
 
+// The renderer error box's text: the advice, then what the log says went wrong (mu::log::RecentErrors()),
+// since a player who sees the box rarely finds MuError.log.
+static std::string RendererErrorMessage()
+{
+    std::string message = mu_wchar_to_utf8(I18N::Game::InstallTheLatestGraphicsCardDriver);
+    const std::vector<std::string> errors = mu::log::RecentErrors();
+    if (!errors.empty())
+        message += "\n";
+    for (const std::string& error : errors)
+        message += "\n" + error;
+    return message;
+}
+
 // Everything up to the first frame, as SDL_AppInit calls it; false when the client can't start. Each step that
 // succeeds pushes how to undo it, so ShutdownClient undoes a failed startup and a normal quit the same way.
 bool StartClient(char* szCmdLine)
@@ -2346,8 +2359,7 @@ bool StartClient(char* szCmdLine)
                                 static_cast<float>(initialFontSizes.fixed)))
     {
         g_ErrorReport.Write(L"SDL_gpu renderer init failed.\r\n");
-        Core::Platform::ErrorDialog::Show("SDL_gpu Renderer Error.",
-                                          mu_wchar_to_utf8(I18N::Game::InstallTheLatestGraphicsCardDriver), false);
+        Core::Platform::ErrorDialog::Show("SDL_gpu Renderer Error.", RendererErrorMessage(), false);
         return false;
     }
 
