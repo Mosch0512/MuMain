@@ -141,7 +141,12 @@ namespace mu::ui::window
         void HideAllGroupB();
         void UpdateMuHelperBarVisibilityForLayoutChange(DWORD dwKey);
         void SyncMuHelperBarVisibility();
+        // Whether the wide layouts open now leave the MU Helper bar no room; never under a theme that
+        // keeps it (UI::RmlBridge::ThemeKeepsHelperBar()).
         bool ShouldHideMuHelperBar();
+        // Hides the MU Helper bar as the original did when a window opens into a wide layout, unless
+        // the active theme keeps it (UI::RmlBridge::ThemeKeepsHelperBar()).
+        void HideMuHelperBarForWideLayout();
 
         /* Interface classes */
     private:

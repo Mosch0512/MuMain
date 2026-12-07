@@ -57,8 +57,9 @@ std::string& ActiveThemeNameStorage()
     return name;
 }
 
-// theme.ini [Capabilities] keys (see ThemeUsesNativeTextSize()).
+// theme.ini [Capabilities] keys (see ThemeUsesNativeTextSize() and ThemeKeepsHelperBar()).
 constexpr const char* NativeTextSizeCapability = "NativeTextSize";
+constexpr const char* KeepsHelperBarCapability = "KeepsHelperBar";
 
 bool ReadCapability(const std::string& themeName, const char* key)
 {
@@ -71,6 +72,12 @@ bool& UsesNativeTextSizeStorage()
 {
     static bool usesNativeTextSize = ReadCapability(ActiveThemeNameStorage(), NativeTextSizeCapability);
     return usesNativeTextSize;
+}
+
+bool& KeepsHelperBarStorage()
+{
+    static bool keepsHelperBar = ReadCapability(ActiveThemeNameStorage(), KeepsHelperBarCapability);
+    return keepsHelperBar;
 }
 
 // The active theme's chain, for its [Stacking] entries: read once per theme, not on every
@@ -132,10 +139,16 @@ bool ThemeUsesNativeTextSize()
     return UsesNativeTextSizeStorage();
 }
 
+bool ThemeKeepsHelperBar()
+{
+    return KeepsHelperBarStorage();
+}
+
 void SetActiveThemeName(const std::string& themeName)
 {
     ActiveThemeNameStorage() = ToLower(themeName);
     UsesNativeTextSizeStorage() = ReadCapability(ActiveThemeNameStorage(), NativeTextSizeCapability);
+    KeepsHelperBarStorage() = ReadCapability(ActiveThemeNameStorage(), KeepsHelperBarCapability);
     ActiveThemeInheritanceStorage().reset();
 
     // Both themes deliberately reuse the same <template name="..."> for a shared concept
