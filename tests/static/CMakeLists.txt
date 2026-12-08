@@ -185,7 +185,7 @@ add_test(
     NAME noclip_shader_copies_contract
     COMMAND "${CMAKE_COMMAND}"
         "-DMU_SHADER_DIR=${MU_REPO_ROOT}/src/shaders"
-        "-DMU_DEVICE_SOURCE=${MU_SOURCE}/Render/Renderer/SdlGpuDevice.cpp"
+        "-DMU_DEVICE_SOURCE=${MU_SOURCE}/Render/Renderer/GpuDeviceFeatures.cpp"
         "-DMU_BLOB_LIST=${MU_REPO_ROOT}/cmake/ValidateShaderBlobs.cmake"
         -P "${MU_TESTS}/render/test_noclip_shader_copies.cmake"
 )

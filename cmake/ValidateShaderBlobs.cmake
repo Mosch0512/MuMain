@@ -39,7 +39,7 @@ set(MU_SHADER_STAGE_NAMES
     sun_depth.frag
     ui_model_resolve.frag
     ui_model_coverage.frag
-    # Without SV_ClipDistance, for GPUs lacking it (Render::GpuDevice).
+    # Without SV_ClipDistance, for GPUs lacking it (GpuDeviceFeatures.h).
     basic_textured_noclip.vert
     skinned_textured_noclip.vert
     skinned_shadow_noclip.vert

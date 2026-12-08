@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.25)
 
 # Every vertex shader that writes SV_ClipDistance has a *_noclip copy for GPUs without clip distances
-# (Render::GpuDevice): the copy's source defines MU_NO_CLIP_DISTANCE and includes the shader, every
+# (GpuDeviceFeatures.h): the copy's source defines MU_NO_CLIP_DISTANCE and includes the shader, every
 # SV_ClipDistance line the shader reaches is guarded by MU_NO_CLIP_DISTANCE, the renderer's table
-# (SdlGpuDevice.cpp NoClipCopy) names the copy, and cmake/ValidateShaderBlobs.cmake lists its blobs.
-# Run with -DMU_SHADER_DIR=src/shaders -DMU_DEVICE_SOURCE=.../SdlGpuDevice.cpp
+# (GpuDeviceFeatures.cpp NoClipVertexShader) names the copy, and cmake/ValidateShaderBlobs.cmake lists its blobs.
+# Run with -DMU_SHADER_DIR=src/shaders -DMU_DEVICE_SOURCE=.../GpuDeviceFeatures.cpp
 #          -DMU_BLOB_LIST=cmake/ValidateShaderBlobs.cmake -P test_noclip_shader_copies.cmake
 
 foreach(required IN ITEMS MU_SHADER_DIR MU_DEVICE_SOURCE MU_BLOB_LIST)
@@ -66,7 +66,7 @@ foreach(shader IN LISTS vertex_shaders)
         endif()
     endif()
     if(NOT device_source MATCHES "\\{\"${name}\", \"${copy}\"\\}")
-        list(APPEND errors "SdlGpuDevice.cpp's NoClipCopy table has no {\"${name}\", \"${copy}\"}")
+        list(APPEND errors "GpuDeviceFeatures.cpp's NoClipVertexShader table has no {\"${name}\", \"${copy}\"}")
     endif()
     if(NOT blob_list MATCHES "[ \t\n]${copy}\\.vert[ \t\n]")
         list(APPEND errors "ValidateShaderBlobs.cmake does not list ${copy}.vert")

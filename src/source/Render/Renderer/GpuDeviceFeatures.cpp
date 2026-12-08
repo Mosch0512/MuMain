@@ -1,4 +1,4 @@
-#include "SdlGpuDevice.h"
+#include "Render/Renderer/GpuDeviceFeatures.h"
 
 #include "Core/Utilities/Log/MuLogger.h"
 
@@ -18,21 +18,23 @@
 #endif
 #include <SDL3/SDL_vulkan.h>
 
-namespace Render::GpuDevice
+namespace Render
 {
 namespace
 {
-Features s_current;
+GpuDeviceFeatures s_current;
 
 // From the full set down: what GPUs lack most often first. Mali has no
 // shaderClipDistance; some GPUs have no depth clamping or anisotropy either.
-constexpr Features kFeatureSets[] = {
-    Features{},
-    Features{.depthClamp = false, .anisotropy = true, .clipDistance = false, .indirectDrawFirstInstance = false},
-    Features{.depthClamp = false, .anisotropy = false, .clipDistance = false, .indirectDrawFirstInstance = false},
+constexpr GpuDeviceFeatures kFeatureSets[] = {
+    GpuDeviceFeatures{},
+    GpuDeviceFeatures{
+        .depthClamp = false, .anisotropy = true, .clipDistance = false, .indirectDrawFirstInstance = false},
+    GpuDeviceFeatures{
+        .depthClamp = false, .anisotropy = false, .clipDistance = false, .indirectDrawFirstInstance = false},
 };
 
-SDL_GPUDevice* CreateWithFeatures(SDL_PropertiesID props, const Features& features)
+SDL_GPUDevice* CreateWithFeatures(SDL_PropertiesID props, const GpuDeviceFeatures& features)
 {
     SDL_SetBooleanProperty(props, SDL_PROP_GPU_DEVICE_CREATE_FEATURE_DEPTH_CLAMPING_BOOLEAN, features.depthClamp);
     SDL_SetBooleanProperty(props, SDL_PROP_GPU_DEVICE_CREATE_FEATURE_ANISOTROPY_BOOLEAN, features.anisotropy);
@@ -43,15 +45,15 @@ SDL_GPUDevice* CreateWithFeatures(SDL_PropertiesID props, const Features& featur
 }
 } // namespace
 
-std::span<const Features> FeatureSets()
+std::span<const GpuDeviceFeatures> GpuDeviceFeatureSets()
 {
     return kFeatureSets;
 }
 
-SDL_GPUDevice* Create(SDL_PropertiesID props)
+SDL_GPUDevice* CreateGpuDevice(SDL_PropertiesID props)
 {
     std::string fullSetError;
-    for (const Features& features : kFeatureSets)
+    for (const GpuDeviceFeatures& features : kFeatureSets)
     {
         if (SDL_GPUDevice* device = CreateWithFeatures(props, features))
         {
@@ -73,17 +75,17 @@ SDL_GPUDevice* Create(SDL_PropertiesID props)
     return nullptr;
 }
 
-const Features& Current()
+const GpuDeviceFeatures& CurrentGpuDeviceFeatures()
 {
     return s_current;
 }
 
-bool ClipsDepth()
+bool GpuDeviceClipsDepth()
 {
     return !s_current.depthClamp;
 }
 
-const char* NoClipCopy(const char* name)
+const char* NoClipVertexShader(const char* name)
 {
     // The vertex shaders that write SV_ClipDistance, each with its copy without it.
     static constexpr std::pair<const char*, const char*> kNoClipCopies[] = {
@@ -106,7 +108,7 @@ const char* NoClipCopy(const char* name)
 
 const char* VertexShaderAsset(const char* name)
 {
-    const char* noClip = s_current.clipDistance ? nullptr : NoClipCopy(name);
+    const char* noClip = s_current.clipDistance ? nullptr : NoClipVertexShader(name);
     return noClip != nullptr ? noClip : name;
 }
 
@@ -230,4 +232,4 @@ std::string DescribeMissingVulkanFeatures()
     return {};
 #endif
 }
-} // namespace Render::GpuDevice
+} // namespace Render
