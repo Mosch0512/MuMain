@@ -13,6 +13,9 @@ namespace mu::log
 void Init(const std::filesystem::path& logDirectory = {}, std::vector<spdlog::sink_ptr> targetSinks = {});
 void Shutdown();
 std::shared_ptr<spdlog::logger> Get(const std::string& name);
+// The last error lines any logger wrote after Init (at most five), oldest first, as "[logger] message":
+// for a fatal error's message box, where the player can't be asked to open MuError.log.
+std::vector<std::string> RecentErrors();
 
 inline volatile int g_errorReportFd = -1;
 } // namespace mu::log
