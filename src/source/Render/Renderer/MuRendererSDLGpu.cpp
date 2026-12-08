@@ -35,6 +35,7 @@
 #include "D3D12Diagnostics.h"
 #include "DrawCommandHistory.h"
 #include "GpuDevice.h"
+#include "GpuDeviceFeatures.h"
 #include "GpuShaderFormats.h"
 #include "MuRenderer.h"
 #include "PresentedFrameStats.h"
@@ -2185,7 +2186,7 @@ public:
         mu::log::Get("render")->info("SDL_gpu -- validation: {}, requested backend: {}",
                                      Render::kGpuValidationEnabled ? "enabled" : "disabled",
                                      requestedDriverName.empty() ? "(SDL auto-pick)" : requestedDriverName);
-        s_device = SDL_CreateGPUDeviceWithProperties(deviceProps);
+        s_device = Render::CreateGpuDevice(deviceProps);
 
         // A named driver has no fallback in SDL, so a machine without it retries with SDL's own pick.
         if (!s_device && !requestedDriverName.empty())
@@ -2193,13 +2194,18 @@ public:
             mu::log::Get("render")->warn("SDL_gpu -- '{}' device creation failed ({}), falling back to "
                                          "SDL's own auto-picked driver", requestedDriverName, SDL_GetError());
             SDL_ClearProperty(deviceProps, SDL_PROP_GPU_DEVICE_CREATE_NAME_STRING);
-            s_device = SDL_CreateGPUDeviceWithProperties(deviceProps);
+            s_device = Render::CreateGpuDevice(deviceProps);
         }
         SDL_DestroyProperties(deviceProps);
 
         if (!s_device)
         {
             mu::log::Get("render")->error("SDL_gpu -- device creation failed: {}", SDL_GetError());
+            const std::string missingFeatures = Render::DescribeMissingVulkanFeatures();
+            if (!missingFeatures.empty())
+            {
+                mu::log::Get("render")->error("SDL_gpu -- {}", missingFeatures);
+            }
             return false;
         }
 
@@ -6920,6 +6926,9 @@ private:
                                                              bool fatal)
     {
         const Render::ShaderFormat& shaderFormat = *s_shaderFormat;
+        // A device without clip distances gets the *_noclip copy of a vertex shader (GpuDeviceFeatures.h).
+        if (shaderStage == SDL_GPU_SHADERSTAGE_VERTEX)
+            name = Render::VertexShaderAsset(name);
         const std::vector<Uint8> blob = LoadShaderBlob(name, stage, shaderFormat.extension);
         if (blob.empty())
         {
@@ -7503,6 +7512,8 @@ private:
             rasterState.depth_bias_constant_factor = 2.0f;
             rasterState.depth_bias_slope_factor = 2.0f;
         }
+        // Clamped (the zero default) where the device can, as before; clipped where it can't.
+        rasterState.enable_depth_clip = Render::GpuDeviceClipsDepth();
 
         SDL_GPUGraphicsPipelineCreateInfo pipelineInfo{};
         pipelineInfo.vertex_shader =

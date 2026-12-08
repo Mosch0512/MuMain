@@ -1,0 +1,205 @@
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct Skinning
+{
+    float4x4 mvp;
+    float4 bodyOriginAndScale;
+    float4 boneScaleAndRestPoseScale;
+    uint4 palette;
+    float4 lightDirection;
+    float4 fogParameters;
+    uint4 textureCoordinateMode;
+    float4 chromeParameters;
+    float4 textureCoordinateParameters;
+    float4 eyePosition;
+    float4 vertexToWorldRows[3];
+    float4 surfaceMaterial;
+};
+
+struct boneRows
+{
+    float4 _data[1];
+};
+
+struct main0_out
+{
+    float2 _entryPointOutput_uv [[user(locn0)]];
+    float4 _entryPointOutput_color [[user(locn1)]];
+    float _entryPointOutput_fogFactor [[user(locn2)]];
+    float _entryPointOutput_eyeDepth [[user(locn3)]];
+    float3 _entryPointOutput_normal [[user(locn4)]];
+    float3 _entryPointOutput_viewVector [[user(locn5)]];
+    float3 _entryPointOutput_lightDirection [[user(locn6)]];
+    float4 _entryPointOutput_worldPositionAndDynamicLights [[user(locn7)]];
+    float3 _entryPointOutput_worldNormal [[user(locn8)]];
+    float4 _entryPointOutput_tangent [[user(locn9)]];
+    float4 _entryPointOutput_worldTangentAndNormalMapScale [[user(locn10)]];
+    float4 _entryPointOutput_surfaceMaterial [[user(locn11)]];
+    float4 gl_Position [[position]];
+};
+
+struct main0_in
+{
+    float3 input_pos [[attribute(0)]];
+    float3 input_normal [[attribute(1)]];
+    float2 input_uv [[attribute(2)]];
+    float4 input_color [[attribute(3)]];
+    int input_positionBoneIndex [[attribute(4)]];
+    int input_normalBoneIndex [[attribute(5)]];
+};
+
+vertex main0_out main0(main0_in in [[stage_in]], constant Skinning& _131 [[buffer(0)]], const device boneRows& boneRows_1 [[buffer(1)]])
+{
+    main0_out out = {};
+    float4 _721 = in.input_color;
+    float3 _1615;
+    do
+    {
+        if ((in.input_positionBoneIndex < 0) || (in.input_positionBoneIndex >= int(_131.palette.y)))
+        {
+            _1615 = in.input_pos;
+            break;
+        }
+        uint _1077 = _131.palette.x + (uint(in.input_positionBoneIndex) * 3u);
+        uint _1082 = _1077 + 1u;
+        uint _1086 = _1077 + 2u;
+        float3 _1613;
+        if (_131.boneScaleAndRestPoseScale.x == 1.0)
+        {
+            float4 _1029 = float4(in.input_pos * ((_131.boneScaleAndRestPoseScale.y != 0.0) ? _131.boneScaleAndRestPoseScale.y : 1.0), 1.0);
+            _1613 = float3(dot(boneRows_1._data[_1077], _1029), dot(boneRows_1._data[_1082], _1029), dot(boneRows_1._data[_1086], _1029));
+        }
+        else
+        {
+            _1613 = (float3(dot(boneRows_1._data[_1077].xyz, in.input_pos), dot(boneRows_1._data[_1082].xyz, in.input_pos), dot(boneRows_1._data[_1086].xyz, in.input_pos)) * _131.boneScaleAndRestPoseScale.x) + float3(boneRows_1._data[_1077].w, boneRows_1._data[_1082].w, boneRows_1._data[_1086].w);
+        }
+        float3 _1614;
+        if (_131.palette.z != 0u)
+        {
+            _1614 = _131.bodyOriginAndScale.xyz + (_1613 * _131.bodyOriginAndScale.w);
+        }
+        else
+        {
+            _1614 = _1613;
+        }
+        _1615 = _1614;
+        break;
+    } while(false);
+    float3 _1616;
+    do
+    {
+        if ((in.input_normalBoneIndex < 0) || (in.input_normalBoneIndex >= int(_131.palette.y)))
+        {
+            _1616 = in.input_normal;
+            break;
+        }
+        uint _1155 = _131.palette.x + (uint(in.input_normalBoneIndex) * 3u);
+        _1616 = float3(dot(boneRows_1._data[_1155].xyz, in.input_normal), dot(boneRows_1._data[_1155 + 1u].xyz, in.input_normal), dot(boneRows_1._data[_1155 + 2u].xyz, in.input_normal));
+        break;
+    } while(false);
+    float4 _828 = _131.mvp * float4(_1615, 1.0);
+    float2 _1617;
+    do
+    {
+        if (_131.textureCoordinateMode.x == 1u)
+        {
+            _1617 = float2((_1616.z * 0.5) + _131.chromeParameters.x, (_1616.y * 0.5) + (_131.chromeParameters.x * 2.0));
+            break;
+        }
+        if (_131.textureCoordinateMode.x == 2u)
+        {
+            _1617 = float2(((_1616.z + _1616.x) * 0.800000011920928955078125) + (_131.chromeParameters.y * 2.0), (_1616.y + _1616.x) + (_131.chromeParameters.y * 3.0));
+            break;
+        }
+        if (_131.textureCoordinateMode.x == 3u)
+        {
+            float _1239 = dot(_1616, float3(0.0, -0.100000001490116119384765625, -0.800000011920928955078125));
+            _1617 = float2(_1239, 1.0 - _1239);
+            break;
+        }
+        if ((_131.textureCoordinateMode.x == 4u) || (_131.textureCoordinateMode.x == 5u))
+        {
+            float _1256 = dot(_1616, float3(_131.chromeParameters.zw, 1.0));
+            _1617 = float2((_1256 + (_1616.y * ((_131.textureCoordinateMode.x == 4u) ? 0.5 : 3.0))) + (_131.chromeParameters.w * ((_131.textureCoordinateMode.x == 4u) ? 3.0 : 5.0)), ((1.0 - _1256) - (_1616.z * ((_131.textureCoordinateMode.x == 4u) ? 0.5 : 2.5))) - (_131.chromeParameters.x * ((_131.textureCoordinateMode.x == 4u) ? 3.0 : 1.0))) + _131.textureCoordinateParameters.xy;
+            break;
+        }
+        if (_131.textureCoordinateMode.x == 6u)
+        {
+            _1617 = float2(((_1616.z + _1616.x) * 0.800000011920928955078125) + (_131.chromeParameters.y * 2.0));
+            break;
+        }
+        if (_131.textureCoordinateMode.x == 7u)
+        {
+            _1617 = float2(((_1616.z + _1616.x) * 0.800000011920928955078125) + _131.textureCoordinateParameters.z);
+            break;
+        }
+        if (_131.textureCoordinateMode.x == 8u)
+        {
+            _1617 = (_1616.xy * in.input_uv) + _131.textureCoordinateParameters.xy;
+            break;
+        }
+        if (_131.textureCoordinateMode.x == 9u)
+        {
+            _1617 = float2((_1616.z * 0.5) + 0.20000000298023223876953125, (_1616.y * 0.5) + 0.5);
+            break;
+        }
+        _1617 = in.input_uv;
+        break;
+    } while(false);
+    float4 _1618;
+    if (_131.palette.w == 1u)
+    {
+        float _849 = fast::max((dot(_1616, _131.lightDirection.xyz) * 0.800000011920928955078125) + 0.4000000059604644775390625, 0.20000000298023223876953125);
+        float3 _857 = fast::clamp(_721.xyz * _849, float3(0.0), float3(1.0));
+        float4 _1596 = _721;
+        _1596.x = _857.x;
+        _1596.y = _857.y;
+        _1596.z = _857.z;
+        float4 _1619;
+        if ((_131.lightDirection.w > 0.0) && (_131.lightDirection.w < 1.0))
+        {
+            float3 _872 = _721.xyz * _849;
+            float _1367 = _872.x;
+            float _1386 = 1.0 - _131.lightDirection.w;
+            float _1371 = _872.y;
+            float _1409 = 1.0 - _131.lightDirection.w;
+            float _1375 = _872.z;
+            float _1432 = 1.0 - _131.lightDirection.w;
+            float3 _1381 = fast::clamp(float3((_1367 > _131.lightDirection.w) ? (_131.lightDirection.w + (_1386 * (1.0 - exp((-fast::max(_1367 - _131.lightDirection.w, 0.0)) / _1386)))) : _1367, (_1371 > _131.lightDirection.w) ? (_131.lightDirection.w + (_1409 * (1.0 - exp((-fast::max(_1371 - _131.lightDirection.w, 0.0)) / _1409)))) : _1371, (_1375 > _131.lightDirection.w) ? (_131.lightDirection.w + (_1432 * (1.0 - exp((-fast::max(_1375 - _131.lightDirection.w, 0.0)) / _1432)))) : _1375), float3(0.0), float3(1.0));
+            float4 _1605 = _1596;
+            _1605.x = _1381.x;
+            _1605.y = _1381.y;
+            _1605.z = _1381.z;
+            _1619 = _1605;
+        }
+        else
+        {
+            _1619 = _1596;
+        }
+        _1618 = _1619;
+    }
+    else
+    {
+        _1618 = _721;
+    }
+    float _888 = _131.fogParameters.y - _131.fogParameters.x;
+    float4 _925 = float4(_1615, 1.0);
+    out.gl_Position = _828;
+    out._entryPointOutput_uv = _1617;
+    out._entryPointOutput_color = _1618;
+    out._entryPointOutput_fogFactor = (_888 > 0.001000000047497451305389404296875) ? fast::clamp((_131.fogParameters.y - abs(_828.w)) / _888, 0.0, 1.0) : 1.0;
+    out._entryPointOutput_eyeDepth = abs(_828.w);
+    out._entryPointOutput_normal = _1616;
+    out._entryPointOutput_viewVector = _131.eyePosition.xyz - _1615;
+    out._entryPointOutput_lightDirection = _131.lightDirection.xyz;
+    out._entryPointOutput_worldPositionAndDynamicLights = float4(dot(_131.vertexToWorldRows[0], _925), dot(_131.vertexToWorldRows[1], _925), dot(_131.vertexToWorldRows[2], _925), float(_131.palette.w == 3u));
+    out._entryPointOutput_worldNormal = float3(dot(_131.vertexToWorldRows[0].xyz, _1616), dot(_131.vertexToWorldRows[1].xyz, _1616), dot(_131.vertexToWorldRows[2].xyz, _1616));
+    out._entryPointOutput_tangent = float4(0.0);
+    out._entryPointOutput_worldTangentAndNormalMapScale = float4(0.0);
+    out._entryPointOutput_surfaceMaterial = _131.surfaceMaterial;
+    return out;
+}
+

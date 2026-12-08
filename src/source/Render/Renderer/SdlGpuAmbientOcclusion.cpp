@@ -1,6 +1,7 @@
 #include "SdlGpuAmbientOcclusion.h"
 
 #include "Core/Utilities/Log/MuLogger.h"
+#include "Render/Renderer/GpuDeviceFeatures.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -29,6 +30,7 @@ SDL_GPUGraphicsPipeline* BuildPipeline(SDL_GPUDevice* device, SDL_GPUShader* ver
     info.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
     info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
     info.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE;
+    info.rasterizer_state.enable_depth_clip = Render::GpuDeviceClipsDepth();
     info.multisample_state.sample_count = SDL_GPU_SAMPLECOUNT_1;
     info.target_info.color_target_descriptions = &colorTarget;
     info.target_info.num_color_targets = 1;

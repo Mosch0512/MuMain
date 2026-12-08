@@ -1,6 +1,7 @@
 #include "SdlGpuUiModelAtlas.h"
 
 #include "Core/Utilities/Log/MuLogger.h"
+#include "Render/Renderer/GpuDeviceFeatures.h"
 
 namespace mu
 {
@@ -41,6 +42,7 @@ SDL_GPUGraphicsPipeline* BuildCoveragePipeline(SDL_GPUDevice* device, SDL_GPUSha
     info.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
     info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
     info.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE;
+    info.rasterizer_state.enable_depth_clip = Render::GpuDeviceClipsDepth();
     info.multisample_state.sample_count = samples;
     info.depth_stencil_state.enable_depth_test = true;
     info.depth_stencil_state.enable_depth_write = false;
@@ -96,6 +98,7 @@ bool SdlGpuUiModelAtlas::CreatePipeline(SDL_GPUDevice* device, SDL_GPUShader* fu
     info.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
     info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
     info.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE;
+    info.rasterizer_state.enable_depth_clip = Render::GpuDeviceClipsDepth();
     info.multisample_state.sample_count = SDL_GPU_SAMPLECOUNT_1;
     info.target_info.color_target_descriptions = &colorTarget;
     info.target_info.num_color_targets = 1;

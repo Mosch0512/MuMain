@@ -74,7 +74,9 @@ struct VSOutput
     float4 tangent : TEXCOORD9;                       // w: handedness, 0 without a normal map
     float4 worldTangentAndNormalMapScale : TEXCOORD10; // w: the map's scale, 0 without one
     nointerpolation float4 surfaceMaterial : TEXCOORD11;
+#ifndef MU_NO_CLIP_DISTANCE
     float clipDist : SV_ClipDistance0;
+#endif
 };
 
 #ifdef MU_D3D12_RAW_STORAGE_BUFFER
@@ -280,7 +282,9 @@ VSOutput main(VSInput input)
             output.color.rgb = RollOffHighlight(input.color.rgb * luminosity, lightDirection.w);
     }
 
+#ifndef MU_NO_CLIP_DISTANCE
     output.clipDist = output.pos.w - 1.0;
+#endif
     const float range = fogParameters.y - fogParameters.x;
     output.fogFactor = range > 0.001
         ? saturate((fogParameters.y - abs(output.pos.w)) / range)

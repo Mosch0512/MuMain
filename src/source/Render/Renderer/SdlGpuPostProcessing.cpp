@@ -3,6 +3,7 @@
 #include "Core/Utilities/Log/MuLogger.h"
 #include "Render/PostProcessing/BloomComposite.h"
 #include "Render/Renderer/FrameExtension.h"
+#include "Render/Renderer/GpuDeviceFeatures.h"
 
 #include <algorithm>
 #include <cstring>
@@ -54,6 +55,7 @@ SDL_GPUGraphicsPipeline* BuildPipeline(SDL_GPUDevice* device, SDL_GPUShader* ver
     info.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
     info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
     info.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE;
+    info.rasterizer_state.enable_depth_clip = Render::GpuDeviceClipsDepth();
     info.multisample_state.sample_count = description.sampleCount;
     info.target_info.color_target_descriptions = &colorTarget;
     info.target_info.num_color_targets = 1;

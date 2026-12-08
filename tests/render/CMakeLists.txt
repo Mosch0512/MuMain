@@ -227,6 +227,15 @@ mu_add_test(
         SDL3::SDL3
 )
 
+# The device's feature sets and the vertex shaders loaded on a device without clip distances.
+mu_add_test(
+    NAME gpu_device_features_tests
+    SOURCES
+        test_gpu_device_features.cpp
+    LINK_LIBS
+        MuClient
+)
+
 mu_add_test(
     NAME gpu_skinning_path_tests
     SOURCES
