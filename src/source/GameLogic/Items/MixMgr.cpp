@@ -221,19 +221,7 @@ void CMixItem::SetItem(ITEM* pItem, DWORD dwMixValue)
     }
 
     SetWingFlags(pItem->Type);
-    switch (pItem->Type)
-    {
-    case ITEM_LARGE_HEALING_POTION:
-    case ITEM_SMALL_COMPLEX_POTION:
-    case ITEM_MEDIUM_COMPLEX_POTION:
-    case ITEM_TALISMAN_OF_LUCK:
-    case ITEM_WHITE_CHERRY_BLOSSOM_BRANCH:
-    case ITEM_RED_CHERRY_BLOSSOM_BRANCH:
-    case ITEM_GOLDEN_CHERRY_BLOSSOM_BRANCH:
-    case ITEM_POTION + 100:
-        m_bCanStack = TRUE;
-        break;
-    }
+    m_bCanStack = g_ItemDatabase.IsAllowed(pItem->Type, Data::Items::ItemAction::StackInMix);
     m_dwMixValue = dwMixValue;
 
     if (m_bCanStack == TRUE) m_iCount = m_iDurability;

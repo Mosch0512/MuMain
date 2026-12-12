@@ -43,7 +43,8 @@ constexpr std::string_view RuleKeys[] = {"tradable",
                                          "repairable",
                                          "droppableWhileRented",
                                          "personalShopSellableWhileRented",
-                                         "sellableWhenRentalExpired"};
+                                         "sellableWhenRentalExpired",
+                                         "mixStackable"};
 // What makes an item the item it is; the browser moves an item to another number.
 constexpr std::string_view IdentityKeys[] = {"number", "group"};
 

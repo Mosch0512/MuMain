@@ -1120,6 +1120,9 @@
   <data name="Sellable when the rental expired" xml:space="preserve">
     <value>Można sprzedać po wygaśnięciu wypożyczenia</value>
   </data>
+  <data name="Stacks in a mix window" xml:space="preserve">
+    <value>Łączy się w stos w oknie mieszania</value>
+  </data>
   <data name="Share the model" xml:space="preserve">
     <value>Współdziel model</value>
   </data>
