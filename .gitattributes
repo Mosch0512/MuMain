@@ -24,6 +24,8 @@ src/bin/Data/Render/Look.json text eol=lf
 src/bin/Data/Monsters/**/*.json text eol=lf
 # The skill data is written by the Skill Editor with LF.
 src/bin/Data/Skills/*.json text eol=lf
+# The chaos-mix recipes, written by tools/convert_mix_recipes.py with LF.
+src/bin/Data/Mix/*.json text eol=lf
 # The creation baseline of the effect recorder is compared line by line on every platform.
 tests/effects/baseline/*.txt text eol=lf
 # So is the draw baseline of the render styles in data.

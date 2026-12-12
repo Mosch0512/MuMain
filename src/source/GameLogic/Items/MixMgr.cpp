@@ -1,8 +1,5 @@
 ﻿#include "stdafx.h"
-#include "Core/Platform/Quit.h"
 #include "MixMgr.h"
-#include "Data/DataHandler/DataFileIO.h"
-#include "Core/Content/ContentStore.h"
 #include "I18N/All.h"
 #include "Core/Text/WideFormat.h"
 
@@ -30,7 +27,7 @@ struct MixRecipeText
     const wchar_t* const* text;
 };
 
-// The text numbers mix.bmd stores in its recipes' names, descriptions and advice, sorted by number.
+// The text numbers the recipes use in their names, descriptions and advice, sorted by number.
 constexpr MixRecipeText kMixRecipeTexts[] = {
     {588, &I18N::Game::InCaseYouFailOn},
     {589, &I18N::Game::PleaseNoteThat},
@@ -108,9 +105,16 @@ const wchar_t* SEASON3A::GetMixRecipeText(int textId)
     return *found->text;
 }
 
-void CMixRecipeMgr::LoadData()
+void CMixRecipeMgr::SetRecipes(const MixRecipeTable& recipes)
 {
-    OpenRecipeFile(L"Data\\Local\\Mix.bmd");
+    for (int type = 0; type < MAX_MIX_TYPES; ++type)
+    {
+        m_MixRecipe[type].Reset();
+        for (const MIX_RECIPE& recipe : recipes[type])
+        {
+            m_MixRecipe[type].AddRecipe(std::make_unique<MIX_RECIPE>(recipe).release());
+        }
+    }
 }
 
 void CMixItem::Reset()
@@ -1209,55 +1213,6 @@ BOOL CMixRecipes::IsChaosCharmItem(CMixItem& rSource)
 BOOL CMixRecipes::IsJewelItem(CMixItem& rSource)
 {
     return rSource.m_bIsJewelItem;
-}
-
-void CMixRecipeMgr::OpenRecipeFile(const wchar_t* szFileName)
-{
-    int i, j;
-    for (j = 0; j < MAX_MIX_TYPES; ++j)
-    {
-        m_MixRecipe[j].Reset();
-    }
-
-    const Content::Stream fp = Content::OpenIO(szFileName);
-    if (!fp)
-    {
-        DataFileIO::ReportUnusableFile(szFileName, L"File not exist.");
-        return;
-    }
-
-    int iNumMixRecipes[MAX_MIX_TYPES];
-    int iSize = sizeof(int) * MAX_MIX_TYPES;
-    if (!DataFileIO::ReadExact(fp.get(), iNumMixRecipes, iSize))
-    {
-        DataFileIO::ReportUnusableFile(szFileName, L"File corrupted.");
-        return;
-    }
-    BuxConvert(reinterpret_cast<BYTE*>(iNumMixRecipes), iSize);
-
-    iSize = sizeof(MIX_RECIPE);
-    for (j = 0; j < MAX_MIX_TYPES; ++j)
-    {
-        if (SDL_GetIOStatus(fp.get()) == SDL_IO_STATUS_EOF || iNumMixRecipes[j] > 1000)
-        {
-            wchar_t Text[256];
-            mu_swprintf(Text, L"%ls - Version not matched.", szFileName);
-            g_ErrorReport.Write(Text);
-            Core::Platform::ShowFatalError(L"Error", Text);
-            return;
-        }
-        for (i = 0; i < iNumMixRecipes[j]; ++i)
-        {
-            auto pMixRecipe = std::make_unique<MIX_RECIPE>();
-            if (!DataFileIO::ReadExact(fp.get(), pMixRecipe.get(), iSize))
-            {
-                DataFileIO::ReportUnusableFile(szFileName, L"File corrupted.");
-                return;
-            }
-            BuxConvert(reinterpret_cast<BYTE*>(pMixRecipe.get()), iSize);
-            m_MixRecipe[j].AddRecipe(pMixRecipe.release());
-        }
-    }
 }
 
 int CMixRecipeMgr::GetMixInventoryType()
