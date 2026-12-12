@@ -11,6 +11,7 @@
 #include "Data/DataHandler/ItemData/ItemJsonStorage.h"
 #include "Data/DataHandler/MapData/MapObjectSoundStorage.h"
 #include "Data/DataHandler/MapData/WarpStorage.h"
+#include "Data/DataHandler/MixData/MixRecipeStorage.h"
 #include "Data/DataHandler/ModelData/ModelFileDataHandler.h"
 #include "Data/DataHandler/SkillData/MasterSkillStorage.h"
 #include "Data/DataHandler/SkillData/SkillStorage.h"
@@ -156,6 +157,12 @@ std::unique_ptr<DataCheckArea> CreateSkillCheckArea()
             return loaded.issues;
         },
         &ToolWindows::skillEditor, WindowIds::SkillEditor);
+}
+
+std::unique_ptr<DataCheckArea> CreateMixRecipeCheckArea()
+{
+    return std::make_unique<FileCheckArea>(
+        &I18N::Editor::MixRecipes, [] { return Data::Mix::LoadMixRecipesFile().issues; }, nullptr, nullptr);
 }
 
 std::unique_ptr<DataCheckArea> CreateMapSoundCheckArea()

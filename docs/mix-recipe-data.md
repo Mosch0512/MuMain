@@ -7,6 +7,8 @@ a problem in the file stops the game with a message that names the recipe and th
 
 The client only shows what a mix needs and costs, and its chance; the server decides the result.
 
+The editor's Data Checks show the file's problems (area **Mix recipes**); no tool edits the file yet.
+
 ## The file
 
 ```json

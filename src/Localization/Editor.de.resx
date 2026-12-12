@@ -5341,6 +5341,9 @@
   <data name="Buffs" xml:space="preserve">
     <value>Buffs</value>
   </data>
+  <data name="Mix recipes" xml:space="preserve">
+    <value>Mix-Rezepte</value>
+  </data>
   <data name="Monster model items note" xml:space="preserve">
     <value>Auf einem Monstermodell nehmen nur die Waffen Gegenstände, an den Verbindungsknochen seines Modells; die anderen Plätze nehmen einen Körper (ein Teilmodell, wie es die Händler tragen) oder nichts, denn ein Gegenstand hängt dort an einer zufälligen Stelle.</value>
   </data>
