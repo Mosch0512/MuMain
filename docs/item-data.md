@@ -191,7 +191,7 @@ variants or option words. An online keyword need not select the same items offli
 | `petStats` | Only for the Dark Lord's pets (`darkLordPet` tag): the formulas of their damage, attack speed and attack success rate, which the pet window shows and the command row's hint counts; see [Pet stats](#pet-stats). A client-only field (OpenMU keeps the Dark Raven's in its `ClassDarkLord` attribute relationships and has no Dark Horse damage); the bmd import keeps it |
 | `tradable`, `droppable`, `storable`, `sellable`, `personalShopSellable`, `repairable` | What a player may do with the item; see [Rules](#rules). Only `false` is written |
 | `droppableWhileRented`, `personalShopSellableWhileRented`, `sellableWhenRentalExpired` | What changes for a rented item; see [Rules](#rules) |
-| `mixStackable` | Several of the item count as one stack in a mix window; see [Rules](#rules). Only `true` is written |
+| `mixStackable` | Several of the item count as one stack in a mix window; see [Rules](#rules). Only `true` is written. A client-only field (OpenMU has none; the server counts stacked items itself); the bmd import keeps it |
 
 ### Tags
 

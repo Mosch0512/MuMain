@@ -548,7 +548,7 @@ TEST_CASE("In Icarus the last flight equipment cannot be taken off [data][items]
 
 namespace
 {
-// The items a mix window stacked before the item data said so.
+// The items the old CMixItem list stacked.
 constexpr int MixStackableTypes[] = {ITEM_LARGE_HEALING_POTION,         ITEM_SMALL_COMPLEX_POTION,
                                      ITEM_MEDIUM_COMPLEX_POTION,        ITEM_TALISMAN_OF_LUCK,
                                      ITEM_WHITE_CHERRY_BLOSSOM_BRANCH,  ITEM_RED_CHERRY_BLOSSOM_BRANCH,
