@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Convert the chaos-mix recipes of Data/Local/mix.bmd to Data/Mix/MixRecipes.json.
+"""Convert the chaos-mix recipes of a mix.bmd to Data/Mix/MixRecipes.json.
 
-mix.bmd starts with the number of recipes of each of the 14 mix types, followed by the recipes, one 656-byte record
+A mix.bmd (the last one the client shipped is tests/data/legacy/mix.bmd) starts with the number of recipes of each of the 14 mix types, followed by the recipes, one 656-byte record
 each, type after type; all of it XOR-encrypted with the bmd key. The JSON has every field the client reads, 1:1:
 
+- a recipe's index in its window is its place in the list of its mix type, so the JSON leaves it out (the
+  converter checks that the bmd agrees);
 - the entries of the rate formula and of the source items past their counts are left out; the client never reads
   them, and in mix.bmd they hold leftovers of the tool that wrote it;
 - fields with the value 0 are left out, and so are text lists without a text.
 
-Usage: python tools/convert_mix_recipes.py --bmd <mix.bmd> --out <MixRecipes.json>
+Usage: python tools/convert_mix_recipes.py --bmd tests/data/legacy/mix.bmd --out src/bin/Data/Mix/MixRecipes.json
 """
 
 import argparse
@@ -124,7 +126,7 @@ def read_source(record, at):
     return source
 
 
-def read_recipe(mix_type, record):
+def read_recipe(mix_type, position, record):
     head = struct.unpack_from(RECORD_HEAD_FORMAT, record, 0)
     index, mix_id = head[0], head[1]
     names, descriptions, advices = head[2:5], head[5:8], head[8:11]
@@ -135,7 +137,9 @@ def read_recipe(mix_type, record):
     if not 0 <= token_count <= MAX_TOKENS or not 0 <= source_count <= MAX_SOURCES:
         sys.exit(f"{mix_type} {index}: {token_count} rate entries, {source_count} sources")
 
-    recipe = {"mixType": mix_type, "index": index, "id": mix_id}
+    if index != position:
+        sys.exit(f"{mix_type} recipe {position} has the index {index}")
+    recipe = {"mixType": mix_type, "id": mix_id}
     optional = [
         ("name", texts(names)),
         ("description", texts(descriptions)),
@@ -164,8 +168,8 @@ def read_recipes(data):
     recipes = []
     at = header_size
     for mix_type, count in zip(MIX_TYPES, counts):
-        for _ in range(count):
-            recipes.append(read_recipe(mix_type, decrypt(data[at:at + RECORD_SIZE])))
+        for position in range(count):
+            recipes.append(read_recipe(mix_type, position, decrypt(data[at:at + RECORD_SIZE])))
             at += RECORD_SIZE
     return recipes
 

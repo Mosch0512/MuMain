@@ -3,10 +3,14 @@
 #include "MixRecipesJson.h"
 
 #include "Data/GameData/ItemData/ItemJsonCommon.h"
+#include "Data/GameData/MixData/MixRecipeTexts.h"
 
 #include <algorithm>
 #include <array>
 #include <climits>
+#include <cstdint>
+#include <string>
+#include <type_traits>
 #include <utility>
 
 namespace Data::Mix
@@ -23,7 +27,6 @@ namespace Keys
 {
 constexpr const char* Recipes = "recipes";
 constexpr const char* MixType = "mixType";
-constexpr const char* Index = "index";
 constexpr const char* Id = "id";
 constexpr const char* Name = "name";
 constexpr const char* Description = "description";
@@ -85,19 +88,57 @@ constexpr std::array<std::pair<const char*, DWORD>, 5> SpecialNames = {{
     {"socket", SEASON3A::RCP_SP_SOCKETITEM},
 }};
 
-const Items::Json::KeySet RecipeKeys{Keys::MixType,        Keys::Index,     Keys::Id,          Keys::Name,
-                                     Keys::Description,    Keys::Advice,    Keys::Width,       Keys::Height,
-                                     Keys::RequiredLevel,  Keys::ZenType,   Keys::Zen,         Keys::SuccessRate,
-                                     Keys::MaxSuccessRate, Keys::MixOption, Keys::CharmOption, Keys::ChaosCharmOption,
+const Items::Json::KeySet RecipeKeys{Keys::MixType,
+                                     Keys::Id,
+                                     Keys::Name,
+                                     Keys::Description,
+                                     Keys::Advice,
+                                     Keys::Width,
+                                     Keys::Height,
+                                     Keys::RequiredLevel,
+                                     Keys::ZenType,
+                                     Keys::Zen,
+                                     Keys::SuccessRate,
+                                     Keys::MaxSuccessRate,
+                                     Keys::MixOption,
+                                     Keys::CharmOption,
+                                     Keys::ChaosCharmOption,
                                      Keys::Sources};
 
 const Items::Json::KeySet SourceKeys{Keys::ItemMin,   Keys::ItemMax,   Keys::LevelMin,      Keys::LevelMax,
                                      Keys::OptionMin, Keys::OptionMax, Keys::DurabilityMin, Keys::DurabilityMax,
                                      Keys::CountMin,  Keys::CountMax,  Keys::Special};
 
-// The item numbers of the sources are shorts; the other numbers ints, the zen not below 0.
+// The item numbers of the sources are shorts, the zen an unsigned 32-bit number; the other numbers ints.
 constexpr int MinItemNumber = SHRT_MIN;
 constexpr int MaxItemNumber = SHRT_MAX;
+constexpr long long MaxZen = UINT32_MAX;
+
+// "a, b or c" of the names of a table of names or of (name, value) pairs.
+template <typename TEntry, size_t Count> std::string ListNames(const std::array<TEntry, Count>& entries)
+{
+    std::string list;
+    for (size_t at = 0; at < Count; ++at)
+    {
+        if constexpr (std::is_same_v<TEntry, const char*>)
+        {
+            list += entries[at];
+        }
+        else
+        {
+            list += entries[at].first;
+        }
+        if (at + 2 < Count)
+        {
+            list += ", ";
+        }
+        else if (at + 2 == Count)
+        {
+            list += " or ";
+        }
+    }
+    return list;
+}
 
 // Reads the fields of one recipe or source, each problem a fatal one.
 class EntryReader
@@ -184,8 +225,46 @@ public:
             {
                 return false;
             }
+            if (values[at] != 0 && !SEASON3A::IsMixRecipeText(values[at]))
+            {
+                Warn(Field(key) + "[" + std::to_string(at) + "]",
+                     std::to_string(values[at]) + " is no text the mix window has; it shows nothing there");
+            }
         }
         return true;
+    }
+
+    // The zen, an unsigned 32-bit number.
+    bool Zen(DWORD& zen)
+    {
+        const OrderedJson* found = Find(Keys::Zen);
+        if (found == nullptr)
+        {
+            return true;
+        }
+        long long number = 0;
+        if (!found->is_number_integer() || !Data::Json::ReadWholeNumber(*found, number) || number < 0 ||
+            number > MaxZen)
+        {
+            return Fail(Field(Keys::Zen), "must be a whole number from 0 to " + std::to_string(MaxZen));
+        }
+        zen = static_cast<DWORD>(number);
+        return true;
+    }
+
+    // A warning when the source's `minKey` is above its `maxKey`: no item fits.
+    template <typename T> void WarnAboutRange(const char* minKey, T minimum, const char* maxKey, T maximum)
+    {
+        if (minimum > maximum)
+        {
+            Warn(Field(maxKey), "is below " + std::string(minKey) + ": no item fits the source");
+        }
+    }
+
+    void Warn(const std::string& field, const std::string& message)
+    {
+        m_issues.push_back(
+            {ItemDataIssueSeverity::Warning, m_source, ItemDataIssue::NoItem, ItemDataIssue::NoItem, field, message});
     }
 
     void WarnAboutUnknownKeys(const Items::Json::KeySet& keys)
@@ -223,10 +302,7 @@ bool ReadMixType(EntryReader& reader, int& mixType)
                                     { return found != nullptr && found->is_string() && *found == name; });
     if (named == MixTypeNames.end())
     {
-        return reader.Fail(reader.Field(Keys::MixType), "must name a mix type: goblinNormal, goblinChaosItem, "
-                                                        "goblinAdd380, castleSenior, trainer, osbourne, jerridon, "
-                                                        "elpis, chaosCard, cherryBlossom, extractSeed, seedSphere, "
-                                                        "attachSocket or detachSocket");
+        return reader.Fail(reader.Field(Keys::MixType), "must name a mix type: " + ListNames(MixTypeNames));
     }
     mixType = static_cast<int>(named - MixTypeNames.begin());
     return true;
@@ -244,12 +320,128 @@ bool ReadRateToken(EntryReader& reader, const OrderedJson& json, const std::stri
                                     [&](const auto& entry) { return json.is_string() && json == entry.first; });
     if (named == RateTokenNames.end())
     {
-        return reader.Fail(field, json.dump() + " is no number and none of + - * / ( ) int maxRate item wing "
-                                                "excellent equipment set firstItemLevel nonJewelItem luck");
+        return reader.Fail(field, json.dump() + " is no number and none of " + ListNames(RateTokenNames));
     }
     token = {named->second, 0.0f};
     return true;
 }
+
+// Checks a success rate formula as CMixRecipes::MixrateAddSub works it out: terms joined by + and -, each factors
+// joined by * and /, each factor a number, a value, a bracket or int followed by a bracket. Empty when it is one,
+// else what is wrong.
+class RateFormulaCheck
+{
+public:
+    RateFormulaCheck(const SEASON3A::MIXRATE_TOKEN* tokens, int count) : m_tokens(tokens), m_count(count) {}
+
+    std::string Check()
+    {
+        if (m_count == 0)
+        {
+            return "";
+        }
+        if (!Sum())
+        {
+            return m_error;
+        }
+        if (m_at < m_count)
+        {
+            return "has a \")\" without its \"(\" or two values without an operator between them at entry " +
+                   std::to_string(m_at);
+        }
+        return "";
+    }
+
+private:
+    bool Is(SEASON3A::_MIXRATE_OPS op) const
+    {
+        return m_at < m_count && m_tokens[m_at].op == op;
+    }
+
+    bool Error(const std::string& message)
+    {
+        m_error = message;
+        return false;
+    }
+
+    bool Sum()
+    {
+        if (!Product())
+        {
+            return false;
+        }
+        while (Is(SEASON3A::MRCP_ADD) || Is(SEASON3A::MRCP_SUB))
+        {
+            ++m_at;
+            if (!Product())
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    bool Product()
+    {
+        if (!Factor())
+        {
+            return false;
+        }
+        while (Is(SEASON3A::MRCP_MUL) || Is(SEASON3A::MRCP_DIV))
+        {
+            ++m_at;
+            if (!Factor())
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    bool Factor()
+    {
+        if (m_at >= m_count)
+        {
+            return Error("ends where a number or a value is missing");
+        }
+        switch (m_tokens[m_at].op)
+        {
+        case SEASON3A::MRCP_INT:
+            ++m_at;
+            if (!Is(SEASON3A::MRCP_LP))
+            {
+                return Error("has int without a \"(\" after it at entry " + std::to_string(m_at - 1));
+            }
+            [[fallthrough]];
+        case SEASON3A::MRCP_LP:
+            ++m_at;
+            if (!Sum())
+            {
+                return false;
+            }
+            if (!Is(SEASON3A::MRCP_RP))
+            {
+                return Error("has a \"(\" without its \")\"");
+            }
+            ++m_at;
+            return true;
+        case SEASON3A::MRCP_ADD:
+        case SEASON3A::MRCP_SUB:
+        case SEASON3A::MRCP_MUL:
+        case SEASON3A::MRCP_DIV:
+        case SEASON3A::MRCP_RP:
+            return Error("has no number or value before entry " + std::to_string(m_at));
+        default:
+            ++m_at;
+            return true;
+        }
+    }
+
+    const SEASON3A::MIXRATE_TOKEN* m_tokens;
+    int m_count;
+    int m_at = 0;
+    std::string m_error;
+};
 
 bool ReadSuccessRate(EntryReader& reader, MIX_RECIPE& recipe)
 {
@@ -272,6 +464,11 @@ bool ReadSuccessRate(EntryReader& reader, MIX_RECIPE& recipe)
         }
     }
     recipe.m_iNumRateData = static_cast<int>(found->size());
+    const std::string error = RateFormulaCheck(recipe.m_RateToken, recipe.m_iNumRateData).Check();
+    if (!error.empty())
+    {
+        return reader.Fail(reader.Field(Keys::SuccessRate), error);
+    }
     return true;
 }
 
@@ -292,8 +489,7 @@ bool ReadSpecial(EntryReader& reader, DWORD& special)
                                         [&](const auto& entry) { return name.is_string() && name == entry.first; });
         if (named == SpecialNames.end())
         {
-            return reader.Fail(reader.Field(Keys::Special),
-                               name.dump() + " is none of excellent, add380, set, harmony, socket");
+            return reader.Fail(reader.Field(Keys::Special), name.dump() + " is none of " + ListNames(SpecialNames));
         }
         special |= named->second;
     }
@@ -303,17 +499,24 @@ bool ReadSpecial(EntryReader& reader, DWORD& special)
 bool ReadSource(EntryReader& reader, MIX_RECIPE_ITEM& source)
 {
     reader.WarnAboutUnknownKeys(SourceKeys);
-    return reader.Whole(Keys::ItemMin, MinItemNumber, MaxItemNumber, source.m_sTypeMin) &&
-           reader.Whole(Keys::ItemMax, MinItemNumber, MaxItemNumber, source.m_sTypeMax) &&
-           reader.Whole(Keys::LevelMin, INT_MIN, INT_MAX, source.m_iLevelMin) &&
-           reader.Whole(Keys::LevelMax, INT_MIN, INT_MAX, source.m_iLevelMax) &&
-           reader.Whole(Keys::OptionMin, INT_MIN, INT_MAX, source.m_iOptionMin) &&
-           reader.Whole(Keys::OptionMax, INT_MIN, INT_MAX, source.m_iOptionMax) &&
-           reader.Whole(Keys::DurabilityMin, INT_MIN, INT_MAX, source.m_iDurabilityMin) &&
-           reader.Whole(Keys::DurabilityMax, INT_MIN, INT_MAX, source.m_iDurabilityMax) &&
-           reader.Whole(Keys::CountMin, INT_MIN, INT_MAX, source.m_iCountMin) &&
-           reader.Whole(Keys::CountMax, INT_MIN, INT_MAX, source.m_iCountMax) &&
-           ReadSpecial(reader, source.m_dwSpecialItem);
+    const bool read = reader.Whole(Keys::ItemMin, MinItemNumber, MaxItemNumber, source.m_sTypeMin) &&
+                      reader.Whole(Keys::ItemMax, MinItemNumber, MaxItemNumber, source.m_sTypeMax) &&
+                      reader.Whole(Keys::LevelMin, INT_MIN, INT_MAX, source.m_iLevelMin) &&
+                      reader.Whole(Keys::LevelMax, INT_MIN, INT_MAX, source.m_iLevelMax) &&
+                      reader.Whole(Keys::OptionMin, INT_MIN, INT_MAX, source.m_iOptionMin) &&
+                      reader.Whole(Keys::OptionMax, INT_MIN, INT_MAX, source.m_iOptionMax) &&
+                      reader.Whole(Keys::DurabilityMin, INT_MIN, INT_MAX, source.m_iDurabilityMin) &&
+                      reader.Whole(Keys::DurabilityMax, INT_MIN, INT_MAX, source.m_iDurabilityMax) &&
+                      reader.Whole(Keys::CountMin, INT_MIN, INT_MAX, source.m_iCountMin) &&
+                      reader.Whole(Keys::CountMax, INT_MIN, INT_MAX, source.m_iCountMax) &&
+                      ReadSpecial(reader, source.m_dwSpecialItem);
+    if (read)
+    {
+        reader.WarnAboutRange(Keys::ItemMin, source.m_sTypeMin, Keys::ItemMax, source.m_sTypeMax);
+        reader.WarnAboutRange(Keys::LevelMin, source.m_iLevelMin, Keys::LevelMax, source.m_iLevelMax);
+        reader.WarnAboutRange(Keys::CountMin, source.m_iCountMin, Keys::CountMax, source.m_iCountMax);
+    }
+    return read;
 }
 
 bool ReadSources(EntryReader& reader, MIX_RECIPE& recipe)
@@ -348,16 +551,15 @@ bool ReadSources(EntryReader& reader, MIX_RECIPE& recipe)
 bool ReadRecipe(EntryReader& reader, int& mixType, MIX_RECIPE& recipe)
 {
     reader.WarnAboutUnknownKeys(RecipeKeys);
-    return ReadMixType(reader, mixType) && reader.Whole(Keys::Index, 0, INT_MAX, recipe.m_iMixIndex, true) &&
-           reader.Whole(Keys::Id, 0, INT_MAX, recipe.m_iMixID, true) &&
+    return ReadMixType(reader, mixType) && reader.Whole(Keys::Id, 0, INT_MAX, recipe.m_iMixID, true) &&
            reader.Texts(Keys::Name, recipe.m_iMixName, MAX_MIX_NAMES) &&
            reader.Texts(Keys::Description, recipe.m_iMixDesc, MAX_MIX_DESCRIPTIONS) &&
            reader.Texts(Keys::Advice, recipe.m_iMixAdvice, MAX_MIX_DESCRIPTIONS) &&
            reader.Whole(Keys::Width, INT_MIN, INT_MAX, recipe.m_iWidth) &&
            reader.Whole(Keys::Height, INT_MIN, INT_MAX, recipe.m_iHeight) &&
            reader.Whole(Keys::RequiredLevel, INT_MIN, INT_MAX, recipe.m_iRequiredLevel) &&
-           reader.Letter(Keys::ZenType, recipe.m_bRequiredZenType) &&
-           reader.Whole(Keys::Zen, 0, INT_MAX, recipe.m_dwRequiredZen) && ReadSuccessRate(reader, recipe) &&
+           reader.Letter(Keys::ZenType, recipe.m_bRequiredZenType) && reader.Zen(recipe.m_dwRequiredZen) &&
+           ReadSuccessRate(reader, recipe) &&
            reader.Whole(Keys::MaxSuccessRate, INT_MIN, INT_MAX, recipe.m_iSuccessRate) &&
            reader.Letter(Keys::MixOption, recipe.m_bMixOption) &&
            reader.Letter(Keys::CharmOption, recipe.m_bCharmOption) &&
@@ -400,6 +602,8 @@ void ReadMixRecipesJson(std::string_view text, const std::string& source, SEASON
         int mixType = 0;
         if (ReadRecipe(reader, mixType, recipe))
         {
+            // The mix window finds a recipe by its place in the list of its mix type.
+            recipe.m_iMixIndex = static_cast<int>(recipes[mixType].size());
             recipes[mixType].push_back(recipe);
         }
     }

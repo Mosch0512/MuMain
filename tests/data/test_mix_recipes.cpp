@@ -147,16 +147,32 @@ size_t CountRecipes(const MixRecipeTable& recipes)
     return count;
 }
 
-bool HasFatal(const std::vector<ItemDataIssue>& issues, const std::string& field)
+bool HasIssue(const std::vector<ItemDataIssue>& issues, ItemDataIssueSeverity severity, const std::string& field)
 {
     for (const ItemDataIssue& issue : issues)
     {
-        if (issue.severity == ItemDataIssueSeverity::Fatal && issue.field == field)
+        if (issue.severity == severity && issue.field == field)
         {
             return true;
         }
     }
     return false;
+}
+
+bool HasFatal(const std::vector<ItemDataIssue>& issues, const std::string& field)
+{
+    return HasIssue(issues, ItemDataIssueSeverity::Fatal, field);
+}
+
+bool HasWarning(const std::vector<ItemDataIssue>& issues, const std::string& field)
+{
+    return HasIssue(issues, ItemDataIssueSeverity::Warning, field);
+}
+
+// A trainer recipe with these fields added.
+std::string TrainerRecipe(const std::string& fields)
+{
+    return R"({"mixType": "trainer", "id": 1, )" + fields + "}";
 }
 } // namespace
 
@@ -209,21 +225,108 @@ TEST_CASE("MixRecipes.json: wrong values are fatal, name the field and leave the
         CHECK(HasFatal(result.issues, field));
         CHECK(CountRecipes(result.recipes) == 0);
     };
-    checkFatal(R"({"mixType": "unknown", "index": 0, "id": 1})", "recipes[0].mixType");
-    checkFatal(R"({"mixType": "trainer", "id": 1})", "recipes[0].index");
-    checkFatal(R"({"mixType": "trainer", "index": 0, "id": 1, "zenType": "AB"})", "recipes[0].zenType");
-    checkFatal(R"({"mixType": "trainer", "index": 0, "id": 1, "name": [1, 2, 3, 4]})", "recipes[0].name");
-    checkFatal(R"({"mixType": "trainer", "index": 0, "id": 1, "successRate": ["item", "%"]})",
-               "recipes[0].successRate[1]");
-    checkFatal(R"({"mixType": "trainer", "index": 0, "id": 1, "sources": [{"special": ["shiny"]}]})",
-               "recipes[0].sources[0].special");
-    checkFatal(R"({"mixType": "trainer", "index": 0, "id": 1, "sources": [{"itemMin": 40000}]})",
-               "recipes[0].sources[0].itemMin");
+    checkFatal(R"({"mixType": "unknown", "id": 1})", "recipes[0].mixType");
+    checkFatal(R"({"mixType": "trainer"})", "recipes[0].id");
+    checkFatal(TrainerRecipe(R"("zenType": "AB")"), "recipes[0].zenType");
+    checkFatal(TrainerRecipe(R"("zen": -1)"), "recipes[0].zen");
+    checkFatal(TrainerRecipe(R"("zen": 4294967296)"), "recipes[0].zen");
+    checkFatal(TrainerRecipe(R"("name": [1, 2, 3, 4])"), "recipes[0].name");
+    checkFatal(TrainerRecipe(R"("successRate": ["item", "%"])"), "recipes[0].successRate[1]");
+    checkFatal(TrainerRecipe(R"("sources": [{"special": ["shiny"]}])"), "recipes[0].sources[0].special");
+    checkFatal(TrainerRecipe(R"("sources": [{"itemMin": 40000}])"), "recipes[0].sources[0].itemMin");
+}
+
+TEST_CASE("MixRecipes.json: a success rate formula the mix window can't work out is fatal [data][mix]")
+{
+    const std::string longFormula = []
+    {
+        std::string formula = "1";
+        for (int pair = 0; pair < 15; ++pair)
+        {
+            formula += R"(, "+", 1)";
+        }
+        return formula + R"(, "*")";
+    }();
+    const std::string malformed[] = {
+        R"j(["int", 50])j",       R"j(["int"])j",          R"j(["item", "*"])j", R"j(["+"])j",
+        R"j(["(", "item"])j",     R"j(["item", ")"])j",    R"j(["(", ")"])j",    R"j(["item", "item"])j",
+        R"j([50, "(", 1, ")"])j", "[" + longFormula + "]",
+    };
+    for (const std::string& formula : malformed)
+    {
+        INFO(formula);
+        const ReadResult result = ReadRecipe(TrainerRecipe(R"("successRate": )" + formula));
+        CHECK(HasFatal(result.issues, "recipes[0].successRate"));
+        CHECK(CountRecipes(result.recipes) == 0);
+    }
+
+    const std::string wellFormed[] = {
+        R"(["maxRate"])",
+        R"([50, "+", "luck"])",
+        R"j(["int", "(", "wing", "/", 4000000, ")", "+", "int", "(", "excellent", "/", 40000, ")"])j",
+        R"j([50, "+", "int", "(", "(", "firstItemLevel", "-", 4, ")", "/", 3, ")", "*", 10])j",
+        R"j(["(", "equipment", "*", 100, ")", "/", 3000000])j",
+    };
+    for (const std::string& formula : wellFormed)
+    {
+        INFO(formula);
+        const ReadResult result = ReadRecipe(TrainerRecipe(R"("successRate": )" + formula));
+        CHECK(result.issues.empty());
+        CHECK(CountRecipes(result.recipes) == 1);
+    }
+}
+
+TEST_CASE("MixRecipes.json: a recipe's index in its window is its place in the file [data][mix]")
+{
+    const ReadResult result = Read(R"({"formatVersion": 1, "recipes": [
+        {"mixType": "trainer", "id": 1}, {"mixType": "osbourne", "id": 2}, {"mixType": "trainer", "id": 3}]})");
+
+    REQUIRE(result.issues.empty());
+    REQUIRE(result.recipes[SEASON3A::MIXTYPE_TRAINER].size() == 2);
+    CHECK(result.recipes[SEASON3A::MIXTYPE_TRAINER][0].m_iMixIndex == 0);
+    CHECK(result.recipes[SEASON3A::MIXTYPE_TRAINER][1].m_iMixIndex == 1);
+    CHECK(result.recipes[SEASON3A::MIXTYPE_TRAINER][1].m_iMixID == 3);
+    REQUIRE(result.recipes[SEASON3A::MIXTYPE_OSBOURNE].size() == 1);
+    CHECK(result.recipes[SEASON3A::MIXTYPE_OSBOURNE][0].m_iMixIndex == 0);
+
+    CHECK(HasWarning(ReadRecipe(TrainerRecipe(R"("index": 4)")).issues, "recipes[0].index"));
+}
+
+TEST_CASE("MixRecipes.json: an unknown text number and a range the wrong way round are warnings [data][mix]")
+{
+    const ReadResult texts =
+        ReadRecipe(TrainerRecipe(R"("name": [613, 12345], "description": [0, 610], "advice": [99999])"));
+    CHECK(HasWarning(texts.issues, "recipes[0].name[1]"));
+    CHECK(HasWarning(texts.issues, "recipes[0].advice[0]"));
+    CHECK_FALSE(HasWarning(texts.issues, "recipes[0].name[0]"));
+    CHECK_FALSE(HasWarning(texts.issues, "recipes[0].description[0]"));
+    CHECK_FALSE(HasWarning(texts.issues, "recipes[0].description[1]"));
+    CHECK(CountRecipes(texts.recipes) == 1);
+
+    const ReadResult ranges = ReadRecipe(TrainerRecipe(
+        R"("sources": [{"itemMin": 10, "itemMax": 5, "levelMin": 9, "levelMax": 3, "countMin": 2, "countMax": 1},
+                       {"itemMin": 5, "itemMax": 5, "levelMax": 255, "countMin": 1, "countMax": 1}])"));
+    CHECK(HasWarning(ranges.issues, "recipes[0].sources[0].itemMax"));
+    CHECK(HasWarning(ranges.issues, "recipes[0].sources[0].levelMax"));
+    CHECK(HasWarning(ranges.issues, "recipes[0].sources[0].countMax"));
+    CHECK_FALSE(HasWarning(ranges.issues, "recipes[0].sources[1].itemMax"));
+    CHECK_FALSE(HasWarning(ranges.issues, "recipes[0].sources[1].levelMax"));
+    CHECK_FALSE(HasWarning(ranges.issues, "recipes[0].sources[1].countMax"));
+    CHECK(CountRecipes(ranges.recipes) == 1);
+}
+
+TEST_CASE("MixRecipes.json: the zen takes the whole unsigned 32-bit range [data][mix]")
+{
+    const ReadResult result = ReadRecipe(TrainerRecipe(R"("zen": 4294967295)"));
+
+    REQUIRE(result.issues.empty());
+    REQUIRE(result.recipes[SEASON3A::MIXTYPE_TRAINER].size() == 1);
+    CHECK(result.recipes[SEASON3A::MIXTYPE_TRAINER].front().m_dwRequiredZen == 4294967295u);
 }
 
 TEST_CASE("MixRecipes.json: a recipe's values go into the fields the mix window reads [data][mix]")
 {
-    const ReadResult result = ReadRecipe(R"json({"mixType": "chaosCard", "index": 2, "id": 7, "name": [613, 614],
+    const ReadResult result = ReadRecipe(R"json({"mixType": "chaosCard", "id": 7, "name": [613, 614],
         "width": -1, "height": 2, "requiredLevel": 10, "zenType": "B", "zen": 500,
         "successRate": ["int", "(", "wing", "/", 2.5, ")"], "maxSuccessRate": 90, "mixOption": "E",
         "charmOption": "A", "chaosCharmOption": "U",
@@ -233,7 +336,7 @@ TEST_CASE("MixRecipes.json: a recipe's values go into the fields the mix window 
     REQUIRE(result.issues.empty());
     REQUIRE(result.recipes[SEASON3A::MIXTYPE_CHAOS_CARD].size() == 1);
     const MIX_RECIPE& recipe = result.recipes[SEASON3A::MIXTYPE_CHAOS_CARD].front();
-    CHECK(recipe.m_iMixIndex == 2);
+    CHECK(recipe.m_iMixIndex == 0);
     CHECK(recipe.m_iMixID == 7);
     CHECK(recipe.m_iMixName[0] == 613);
     CHECK(recipe.m_iMixName[1] == 614);

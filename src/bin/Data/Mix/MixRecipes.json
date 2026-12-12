@@ -3,7 +3,6 @@
   "recipes": [
     {
       "mixType": "goblinNormal",
-      "index": 0,
       "id": 6,
       "name": [613],
       "description": [610, 611],
@@ -24,7 +23,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 1,
       "id": 3,
       "name": [604],
       "description": [606, 607, 608],
@@ -47,7 +45,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 2,
       "id": 3,
       "name": [604],
       "description": [606, 607, 608],
@@ -70,7 +67,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 3,
       "id": 3,
       "name": [604],
       "description": [606, 607, 608],
@@ -93,7 +89,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 4,
       "id": 3,
       "name": [604],
       "description": [606, 607, 608],
@@ -116,7 +111,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 5,
       "id": 3,
       "name": [604],
       "description": [606, 607, 608],
@@ -139,7 +133,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 6,
       "id": 4,
       "name": [605],
       "description": [606, 607, 608],
@@ -162,7 +155,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 7,
       "id": 4,
       "name": [605],
       "description": [606, 607, 608],
@@ -185,7 +177,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 8,
       "id": 4,
       "name": [605],
       "description": [606, 607, 608],
@@ -208,7 +199,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 9,
       "id": 4,
       "name": [605],
       "description": [606, 607, 608],
@@ -231,7 +221,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 10,
       "id": 4,
       "name": [605],
       "description": [606, 607, 608],
@@ -254,7 +243,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 11,
       "id": 22,
       "name": [665],
       "description": [606, 607, 608],
@@ -277,7 +265,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 12,
       "id": 22,
       "name": [665],
       "description": [606, 607, 608],
@@ -300,7 +287,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 13,
       "id": 22,
       "name": [665],
       "description": [606, 607, 608],
@@ -323,7 +309,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 14,
       "id": 22,
       "name": [665],
       "description": [606, 607, 608],
@@ -346,7 +331,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 15,
       "id": 22,
       "name": [665],
       "description": [606, 607, 608],
@@ -369,7 +353,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 16,
       "id": 23,
       "name": [666],
       "description": [606, 607, 608],
@@ -392,7 +375,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 17,
       "id": 23,
       "name": [666],
       "description": [606, 607, 608],
@@ -415,7 +397,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 18,
       "id": 23,
       "name": [666],
       "description": [606, 607, 608],
@@ -438,7 +419,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 19,
       "id": 23,
       "name": [666],
       "description": [606, 607, 608],
@@ -461,7 +441,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 20,
       "id": 23,
       "name": [666],
       "description": [606, 607, 608],
@@ -484,7 +463,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 21,
       "id": 49,
       "name": [3086],
       "description": [606, 607, 608],
@@ -507,7 +485,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 22,
       "id": 49,
       "name": [3086],
       "description": [606, 607, 608],
@@ -530,7 +507,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 23,
       "id": 49,
       "name": [3086],
       "description": [606, 607, 608],
@@ -553,7 +529,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 24,
       "id": 49,
       "name": [3086],
       "description": [606, 607, 608],
@@ -576,7 +551,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 25,
       "id": 49,
       "name": [3086],
       "description": [606, 607, 608],
@@ -599,7 +573,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 26,
       "id": 50,
       "name": [3087],
       "description": [606, 607, 608],
@@ -622,7 +595,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 27,
       "id": 50,
       "name": [3087],
       "description": [606, 607, 608],
@@ -645,7 +617,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 28,
       "id": 50,
       "name": [3087],
       "description": [606, 607, 608],
@@ -668,7 +639,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 29,
       "id": 50,
       "name": [3087],
       "description": [606, 607, 608],
@@ -691,7 +661,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 30,
       "id": 50,
       "name": [3087],
       "description": [606, 607, 608],
@@ -714,7 +683,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 31,
       "id": 11,
       "name": [614],
       "description": [610, 611],
@@ -738,7 +706,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 32,
       "id": 11,
       "name": [614],
       "description": [610, 611],
@@ -762,7 +729,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 33,
       "id": 11,
       "name": [614],
       "description": [610, 611],
@@ -786,7 +752,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 34,
       "id": 7,
       "name": [614],
       "description": [610, 611],
@@ -809,7 +774,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 35,
       "id": 7,
       "name": [614],
       "description": [610, 611],
@@ -832,7 +796,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 36,
       "id": 5,
       "name": [612],
       "description": [610, 611],
@@ -853,7 +816,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 37,
       "id": 8,
       "name": [615],
       "description": [610, 611],
@@ -876,7 +838,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 38,
       "id": 8,
       "name": [615],
       "description": [610, 611],
@@ -899,7 +860,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 39,
       "id": 8,
       "name": [615],
       "description": [610, 611],
@@ -922,7 +882,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 40,
       "id": 8,
       "name": [615],
       "description": [610, 611],
@@ -945,7 +904,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 41,
       "id": 8,
       "name": [615],
       "description": [610, 611],
@@ -968,7 +926,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 42,
       "id": 8,
       "name": [615],
       "description": [610, 611],
@@ -991,7 +948,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 43,
       "id": 8,
       "name": [615],
       "description": [610, 611],
@@ -1014,7 +970,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 44,
       "id": 8,
       "name": [615],
       "description": [610, 611],
@@ -1037,7 +992,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 45,
       "id": 2,
       "name": [603],
       "description": [610, 611],
@@ -1060,7 +1014,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 46,
       "id": 2,
       "name": [603],
       "description": [610, 611],
@@ -1083,7 +1036,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 47,
       "id": 2,
       "name": [603],
       "description": [610, 611],
@@ -1106,7 +1058,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 48,
       "id": 2,
       "name": [603],
       "description": [610, 611],
@@ -1129,7 +1080,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 49,
       "id": 2,
       "name": [603],
       "description": [610, 611],
@@ -1152,7 +1102,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 50,
       "id": 2,
       "name": [603],
       "description": [610, 611],
@@ -1175,7 +1124,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 51,
       "id": 2,
       "name": [603],
       "description": [610, 611],
@@ -1198,7 +1146,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 52,
       "id": 2,
       "name": [603],
       "description": [610, 611],
@@ -1221,7 +1168,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 53,
       "id": 24,
       "name": [1172],
       "description": [610, 611],
@@ -1244,7 +1190,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 54,
       "id": 24,
       "name": [1172],
       "description": [610, 611],
@@ -1267,7 +1212,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 55,
       "id": 25,
       "name": [1921, 1412],
       "description": [610, 611],
@@ -1288,7 +1232,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 56,
       "id": 26,
       "name": [1922, 1412],
       "description": [610, 611],
@@ -1309,7 +1252,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 57,
       "id": 27,
       "name": [1923, 1412],
       "description": [610, 611],
@@ -1331,7 +1273,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 58,
       "id": 28,
       "name": [1923, 1863, 1412],
       "description": [610, 611],
@@ -1354,7 +1295,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 59,
       "id": 28,
       "name": [1923, 1864, 1412],
       "description": [610, 611],
@@ -1377,7 +1317,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 60,
       "id": 30,
       "name": [2038, 1412],
       "description": [610, 611],
@@ -1397,7 +1336,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 61,
       "id": 31,
       "name": [2038, 1412],
       "description": [610, 611],
@@ -1417,7 +1355,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 62,
       "id": 32,
       "name": [2038, 1412],
       "description": [610, 611],
@@ -1437,7 +1374,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 63,
       "id": 15,
       "name": [1413, 1412],
       "width": 1,
@@ -1456,7 +1392,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 64,
       "id": 16,
       "name": [1414, 1412],
       "width": 1,
@@ -1475,7 +1410,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 65,
       "id": 17,
       "name": [1415, 1412],
       "width": 1,
@@ -1497,7 +1431,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 66,
       "id": 37,
       "name": [2396, 1412],
       "description": [610, 611],
@@ -1520,7 +1453,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 67,
       "id": 37,
       "name": [2396, 1412],
       "description": [610, 611],
@@ -1543,7 +1475,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 68,
       "id": 37,
       "name": [2396, 1412],
       "description": [610, 611],
@@ -1566,7 +1497,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 69,
       "id": 37,
       "name": [2396, 1412],
       "description": [610, 611],
@@ -1589,7 +1519,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 70,
       "id": 37,
       "name": [2396, 1412],
       "description": [610, 611],
@@ -1612,7 +1541,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 71,
       "id": 37,
       "name": [2396, 1412],
       "description": [610, 611],
@@ -1635,7 +1563,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 72,
       "id": 38,
       "name": [1666, 1412],
       "description": [610, 611],
@@ -1659,7 +1586,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 73,
       "id": 38,
       "name": [1666, 1412],
       "description": [610, 611],
@@ -1683,7 +1609,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 74,
       "id": 38,
       "name": [1666, 1412],
       "description": [610, 611],
@@ -1707,7 +1632,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 75,
       "id": 38,
       "name": [1666, 1412],
       "description": [610, 611],
@@ -1731,7 +1655,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 76,
       "id": 39,
       "name": [1667, 1412],
       "description": [610, 611],
@@ -1757,7 +1680,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 77,
       "id": 46,
       "name": [2791],
       "width": 1,
@@ -1781,7 +1703,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 78,
       "id": 47,
       "name": [2881],
       "width": 2,
@@ -1800,7 +1721,6 @@
     },
     {
       "mixType": "goblinNormal",
-      "index": 79,
       "id": 47,
       "name": [2882],
       "width": 2,
@@ -1819,7 +1739,6 @@
     },
     {
       "mixType": "goblinChaosItem",
-      "index": 0,
       "id": 1,
       "name": [736],
       "description": [588, 589, 590],
@@ -1843,7 +1762,6 @@
     },
     {
       "mixType": "goblinAdd380",
-      "index": 0,
       "id": 36,
       "name": [2194, 1412],
       "width": -1,
@@ -1864,7 +1782,6 @@
     },
     {
       "mixType": "castleSenior",
-      "index": 0,
       "id": 18,
       "name": [1640],
       "width": 4,
@@ -1885,7 +1802,6 @@
     },
     {
       "mixType": "trainer",
-      "index": 0,
       "id": 14,
       "name": [1214, 1212],
       "width": 1,
@@ -1908,7 +1824,6 @@
     },
     {
       "mixType": "trainer",
-      "index": 1,
       "id": 13,
       "name": [1187, 1212],
       "width": 1,
@@ -1931,7 +1846,6 @@
     },
     {
       "mixType": "osbourne",
-      "index": 0,
       "id": 34,
       "name": [2061],
       "advice": [2222],
@@ -1950,7 +1864,6 @@
     },
     {
       "mixType": "osbourne",
-      "index": 1,
       "id": 34,
       "name": [2061],
       "advice": [2222],
@@ -1969,7 +1882,6 @@
     },
     {
       "mixType": "jerridon",
-      "index": 0,
       "id": 35,
       "name": [1550, 2336, 2062],
       "width": -1,
@@ -1987,7 +1899,6 @@
     },
     {
       "mixType": "elpis",
-      "index": 0,
       "id": 33,
       "name": [2203],
       "width": 1,
@@ -2005,7 +1916,6 @@
     },
     {
       "mixType": "chaosCard",
-      "index": 0,
       "id": 40,
       "name": [2265],
       "description": [2261, 2263, 2267],
@@ -2024,7 +1934,6 @@
     },
     {
       "mixType": "chaosCard",
-      "index": 1,
       "id": 40,
       "name": [2265],
       "description": [2261, 2263, 2267],
@@ -2043,7 +1952,6 @@
     },
     {
       "mixType": "chaosCard",
-      "index": 2,
       "id": 40,
       "name": [2265],
       "description": [2261, 2263, 2267],
@@ -2062,7 +1970,6 @@
     },
     {
       "mixType": "chaosCard",
-      "index": 3,
       "id": 40,
       "name": [2265],
       "description": [2261, 2263, 2267],
@@ -2081,7 +1988,6 @@
     },
     {
       "mixType": "cherryBlossom",
-      "index": 0,
       "id": 41,
       "name": [2560],
       "width": 2,
@@ -2099,7 +2005,6 @@
     },
     {
       "mixType": "extractSeed",
-      "index": 0,
       "id": 42,
       "name": [2664],
       "width": 1,
@@ -2122,7 +2027,6 @@
     },
     {
       "mixType": "seedSphere",
-      "index": 0,
       "id": 43,
       "name": [2665],
       "width": 1,
@@ -2144,7 +2048,6 @@
     },
     {
       "mixType": "attachSocket",
-      "index": 0,
       "id": 44,
       "name": [2669],
       "width": -1,
@@ -2166,7 +2069,6 @@
     },
     {
       "mixType": "attachSocket",
-      "index": 1,
       "id": 44,
       "name": [2669],
       "width": -1,
@@ -2188,7 +2090,6 @@
     },
     {
       "mixType": "detachSocket",
-      "index": 0,
       "id": 45,
       "name": [2670],
       "width": -1,

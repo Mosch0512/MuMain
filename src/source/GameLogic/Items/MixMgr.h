@@ -4,6 +4,7 @@
 #pragma once
 
 #include "Data/GameData/MixData/MixRecipe.h"
+#include "Data/GameData/MixData/MixRecipeTexts.h"
 
 namespace SEASON3A
 {
@@ -79,10 +80,6 @@ namespace SEASON3A
         CMixItem m_MixItems[32];
         int m_iNumMixItems;
     };
-
-    // The text of a number in a recipe's m_iMixName, m_iMixDesc or m_iMixAdvice (as
-    // Data/Mix/MixRecipes.json names them); empty for a number no recipe uses.
-    const wchar_t* GetMixRecipeText(int textId);
 
     enum _MIX_SOURCE_STATUS { MIX_SOURCE_ERROR, MIX_SOURCE_NO, MIX_SOURCE_PARTIALLY, MIX_SOURCE_YES };
 

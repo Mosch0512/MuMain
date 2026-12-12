@@ -130,7 +130,7 @@ that slug to the same identifier are a build error from the loader.
 ### Texts chosen by a number
 
 Some texts are still chosen by a number that comes from outside the code: a
-server packet's message number, or a recipe's name in `mix.bmd`. The code
+server packet's message number, or a recipe's name in `MixRecipes.json`. The code
 turns that number into a key where it arrives, with a table of slots, and
 shows no text for a number outside the table:
 
