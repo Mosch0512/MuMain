@@ -118,6 +118,8 @@ TEST_CASE("Data Checks: a click on a file area's problem opens its window, the m
         // No tool edits the buffs yet.
         {MuEditor::DataChecks::CreateBuffCheckArea(), nullptr, I18N::Editor::Buffs},
         {MuEditor::DataChecks::CreateSkillCheckArea(), &ToolWindows::skillEditor, I18N::Editor::Skills},
+        // No tool edits the chaos-mix recipes yet.
+        {MuEditor::DataChecks::CreateMixRecipeCheckArea(), nullptr, I18N::Editor::MixRecipes},
     };
     for (Case& each : cases)
     {

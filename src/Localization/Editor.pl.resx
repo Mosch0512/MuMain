@@ -4177,6 +4177,9 @@
   <data name="Buffs" xml:space="preserve">
     <value>Buffy</value>
   </data>
+  <data name="Mix recipes" xml:space="preserve">
+    <value>Przepisy mieszania</value>
+  </data>
   <data name="Warp List" xml:space="preserve">
     <value>Lista teleportów</value>
   </data>

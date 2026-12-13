@@ -76,6 +76,9 @@ src/bin/Data/Skills/**/*.tmp
 !src/bin/Data/Buffs/
 !src/bin/Data/Buffs/**
 src/bin/Data/Buffs/**/*.tmp
+# The chaos-mix recipes (Data/Mix/MixRecipes.json).
+!src/bin/Data/Mix/
+!src/bin/Data/Mix/**
 # Render data (JSON), e.g. the look profile of the Enhanced features.
 !src/bin/Data/Render/
 !src/bin/Data/Render/**
