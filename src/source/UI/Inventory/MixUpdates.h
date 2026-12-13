@@ -3,6 +3,11 @@
 #include <cstdint>
 #include <span>
 
+namespace GameLogic::Items
+{
+struct MixPreviewAnswer;
+}
+
 // Combination results the server reports, applied to the mix (Chaos Machine and similar) and
 // lucky-item windows. Item data is the item's serialized form, borrowed for the call.
 namespace UI::Mix
@@ -14,6 +19,8 @@ void ClearItems();
 void InsertItem(int slot, std::span<const std::uint8_t> itemData);
 // An item the player moved into the mix grid: drops the picked item, then places it in range.
 void PlaceMovedItem(int slot, std::span<const std::uint8_t> itemData);
+// The mix, success rate and price the server works out for the items in the mix grid.
+void ReceivePreview(const GameLogic::Items::MixPreviewAnswer& answer);
 
 // Whether the lucky-item window is waiting for a result; `requireVisible` also needs it open.
 bool IsLuckyItemAwaiting(bool requireVisible);

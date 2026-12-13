@@ -244,6 +244,7 @@ void CMixInventory::DeleteAllItems()
 
 void CMixInventory::OpeningProcess()
 {
+    g_MixRecipeMgr.GetPreview().Open();
     g_MixRecipeMgr.SetPlusChaosRate(0);
     SocketClient->ToGameServer()->SendCrywolfChaosRateBenefitRequest();
 
@@ -291,7 +292,14 @@ bool CMixInventory::ClosingProcess()
     }
     g_pMixInventory->DeleteAllItems();
     g_MixRecipeMgr.ClearCheckRecipeResult();
+    g_MixRecipeMgr.GetPreview().Close();
     return true;
+}
+
+void CMixInventory::ReceivePreview(const GameLogic::Items::MixPreviewAnswer& answer)
+{
+    CheckMixInventory();
+    g_MixRecipeMgr.GetPreview().Receive(answer);
 }
 
 bool CMixInventory::IsPointerOverPanel()
@@ -600,6 +608,8 @@ void CMixInventory::SyncMixContentModel()
     if (showRecipeLine2)
         syncWide(&MixInventoryRmlModel::recipeLine2, "recipe_line2", szText);
 
+    const SEASON3A::MIX_RECIPE* recipe = g_MixRecipeMgr.GetCurRecipe();
+
     // Success rate -- type-gated exactly like RenderFrame()'s own second switch.
     bool showSuccess = false;
     switch (mixType)
@@ -613,8 +623,9 @@ void CMixInventory::SyncMixContentModel()
     case SEASON3A::MIXTYPE_EXTRACT_SEED:
     case SEASON3A::MIXTYPE_SEED_SPHERE:
         showSuccess = true;
-        if (g_MixRecipeMgr.IsReadyToMix() &&
-            g_MixRecipeMgr.GetPlusChaosRate() > 0 && g_MixRecipeMgr.GetCurRecipe()->m_bMixOption == 'F')
+        // The server's rate already holds the bonus.
+        if (!g_MixRecipeMgr.GetPreview().IsFromServer() && recipe != nullptr && g_MixRecipeMgr.GetPlusChaosRate() > 0 &&
+            recipe->m_bMixOption == 'F')
         {
             mu_swprintf(szText, I18N::Game::SSuccessRateD, I18N::Game::Combining, g_MixRecipeMgr.GetSuccessRate());
             Core::Text::AppendFormatted(szText, L" + %d%%", g_MixRecipeMgr.GetPlusChaosRate());
@@ -673,7 +684,7 @@ void CMixInventory::SyncMixContentModel()
         wchar_t szGoldText2[32];
         ConvertGold(g_MixRecipeMgr.GetReqiredZen(), szGoldText);
         ConvertChaosTaxGold(g_MixRecipeMgr.GetReqiredZen(), szGoldText2);
-        if (g_MixRecipeMgr.IsReadyToMix() && g_MixRecipeMgr.GetCurRecipe()->m_bRequiredZenType == 'C')
+        if (recipe != nullptr && recipe->m_bRequiredZenType == 'C')
             mu_swprintf(szText, I18N::Game::RequiredZenForPotionSS, szGoldText2, szGoldText);
         else
             mu_swprintf(szText, I18N::Game::RequiredZenSS, szGoldText2, szGoldText);
@@ -911,6 +922,49 @@ void CMixInventory::ConfirmMix(int mixType, int mixId, int socketIndex, const st
         static_cast<ChaosMachineMixType>(mixId), g_MixRecipeMgr.GetMixSubType());
 }
 
+namespace
+{
+template <size_t N> void FormatRecipeTitle(const SEASON3A::MIX_RECIPE& recipe, wchar_t (&text)[N])
+{
+    if (recipe.m_iMixName[1] == 0)
+    {
+        mu_swprintf(text, L"%ls", SEASON3A::GetMixRecipeText(recipe.m_iMixName[0]));
+    }
+    else if (recipe.m_iMixName[2] == 0)
+    {
+        mu_swprintf(text, L"%ls %ls", SEASON3A::GetMixRecipeText(recipe.m_iMixName[0]),
+                    SEASON3A::GetMixRecipeText(recipe.m_iMixName[1]));
+    }
+    else
+    {
+        mu_swprintf(text, L"%ls %ls %ls", SEASON3A::GetMixRecipeText(recipe.m_iMixName[0]),
+                    SEASON3A::GetMixRecipeText(recipe.m_iMixName[1]), SEASON3A::GetMixRecipeText(recipe.m_iMixName[2]));
+    }
+}
+
+// The recipe's level and the inventory room its result needs.
+bool MeetsRecipeRequirements(const SEASON3A::MIX_RECIPE& recipe)
+{
+    if (CharacterAttribute->Level < recipe.m_iRequiredLevel)
+    {
+        wchar_t szText[100];
+        wchar_t szText2[100];
+        g_MixRecipeMgr.GetCurRecipeName(szText2, 1);
+        mu_swprintf(szText, I18N::Game::FromAboveTheLevelDSEnabledAndOn, recipe.m_iRequiredLevel, szText2);
+        g_pSystemLogBox->AddText(szText, mu::ui::window::TYPE_ERROR_MESSAGE);
+        return false;
+    }
+
+    if (recipe.m_iWidth != -1 && g_pMyInventory->FindEmptySlot(recipe.m_iWidth, recipe.m_iHeight) == -1)
+    {
+        g_pSystemLogBox->AddText(I18N::Game::CombineItemsAfterOrganizingYourInventory,
+                                 mu::ui::window::TYPE_ERROR_MESSAGE);
+        return false;
+    }
+    return true;
+}
+} // namespace
+
 bool CMixInventory::Mix()
 {
     CheckMixInventory();
@@ -937,23 +991,10 @@ bool CMixInventory::Mix()
         return false;
     }
 
-    int iLevel = CharacterAttribute->Level;
-    if (iLevel < g_MixRecipeMgr.GetCurRecipe()->m_iRequiredLevel)
-    {
-        wchar_t szText[100];
-        wchar_t szText2[100];
-        g_MixRecipeMgr.GetCurRecipeName(szText2, 1);
-        mu_swprintf(szText, I18N::Game::FromAboveTheLevelDSEnabledAndOn, g_MixRecipeMgr.GetCurRecipe()->m_iRequiredLevel, szText2);
-        g_pSystemLogBox->AddText(szText, mu::ui::window::TYPE_ERROR_MESSAGE);
+    // Without a recipe of its own for the server's mix, the client leaves these checks to the server.
+    const SEASON3A::MIX_RECIPE* recipe = g_MixRecipeMgr.GetCurRecipe();
+    if (recipe != nullptr && !MeetsRecipeRequirements(*recipe))
         return false;
-    }
-
-    if (g_MixRecipeMgr.GetCurRecipe()->m_iWidth != -1 &&
-        g_pMyInventory->FindEmptySlot(g_MixRecipeMgr.GetCurRecipe()->m_iWidth, g_MixRecipeMgr.GetCurRecipe()->m_iHeight) == -1)
-    {
-        g_pSystemLogBox->AddText(I18N::Game::CombineItemsAfterOrganizingYourInventory, mu::ui::window::TYPE_ERROR_MESSAGE);
-        return false;
-    }
 
     if (!PrepareSocketMix())
         return false;
@@ -968,30 +1009,15 @@ bool CMixInventory::Mix()
 
     if (CInventoryCtrl::GetPickedItem() == NULL)
     {
-        wchar_t strText[256];
-        if (g_MixRecipeMgr.GetCurRecipe()->m_iMixName[1] == 0)
-        {
-            mu_swprintf(strText, L"%ls", SEASON3A::GetMixRecipeText(g_MixRecipeMgr.GetCurRecipe()->m_iMixName[0]));
-        }
-        else if (g_MixRecipeMgr.GetCurRecipe()->m_iMixName[2] == 0)
-        {
-            mu_swprintf(strText, L"%ls %ls", SEASON3A::GetMixRecipeText(g_MixRecipeMgr.GetCurRecipe()->m_iMixName[0]),
-                        SEASON3A::GetMixRecipeText(g_MixRecipeMgr.GetCurRecipe()->m_iMixName[1]));
-        }
-        else
-        {
-            mu_swprintf(strText, L"%ls %ls %ls",
-                        SEASON3A::GetMixRecipeText(g_MixRecipeMgr.GetCurRecipe()->m_iMixName[0]),
-                        SEASON3A::GetMixRecipeText(g_MixRecipeMgr.GetCurRecipe()->m_iMixName[1]),
-                        SEASON3A::GetMixRecipeText(g_MixRecipeMgr.GetCurRecipe()->m_iMixName[2]));
-        }
-
         mu::ui::window::GenericDialogConfig cfg;
         cfg.showCancel = true;
-        cfg.lines = {
-            { strText, true },
-            { I18N::Game::DoYouWantToCombineYourItems, false },
-        };
+        if (recipe != nullptr)
+        {
+            wchar_t strText[256];
+            FormatRecipeTitle(*recipe, strText);
+            cfg.lines.push_back({strText, true});
+        }
+        cfg.lines.push_back({I18N::Game::DoYouWantToCombineYourItems, false});
         cfg.onPrimary = [mixType = g_MixRecipeMgr.GetMixInventoryType(), mixId = g_MixRecipeMgr.GetCurMixID(),
                          socketIndex = m_SocketSelection.Selected(), itemKeys = m_SocketItemKeys]
         {
@@ -1072,15 +1098,19 @@ bool CMixInventory::CheckMixInventory()
     const size_t count = m_pNewInventoryCtrl->GetNumberOfItems();
     bool changed = count != m_SocketItemKeys.size();
     m_SocketItemKeys.resize(count);
+    m_PreviewBox.clear();
     for (size_t i = 0; i < count; ++i)
     {
         ITEM* item = m_pNewInventoryCtrl->GetItem(static_cast<int>(i));
         changed |= m_SocketItemKeys[i] != item->Key;
         m_SocketItemKeys[i] = item->Key;
+        m_PreviewBox.push_back(item->Key);
+        m_PreviewBox.push_back(item->Durability);
         g_MixRecipeMgr.AddItemToMixItemInventory(item);
     }
     if (changed)
         m_SocketSelection.ClearSelection();
+    g_MixRecipeMgr.GetPreview().BoxChanged(m_PreviewBox);
     g_MixRecipeMgr.CheckMixInventory();
     return changed;
 }

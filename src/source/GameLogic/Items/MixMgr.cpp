@@ -633,34 +633,40 @@ int CMixRecipes::GetCurMixID()
     return m_Recipes[m_iCurMixIndex - 1]->m_iMixID;
 }
 
+namespace
+{
+// The name line of a box that matches no mix: one line, worded for the open mix window.
+BOOL GetNoMatchName(wchar_t* pszNameOut, int iNameLine)
+{
+    if (iNameLine != 1)
+        return FALSE;
+
+    switch (g_MixRecipeMgr.GetMixInventoryType())
+    {
+    case MIXTYPE_TRAINER:
+        mu_swprintf(pszNameOut, I18N::Game::ItemInappropriateForS, I18N::Game::OperationResurrecting);
+        break;
+    case MIXTYPE_OSBOURNE:
+        mu_swprintf(pszNameOut, I18N::Game::ItemInappropriateForS, I18N::Game::OperationRefining);
+        break;
+    case MIXTYPE_JERRIDON:
+        mu_swprintf(pszNameOut, I18N::Game::ItemInappropriateForS, I18N::Game::OperationRestoring);
+        break;
+    case MIXTYPE_ELPIS:
+        mu_swprintf(pszNameOut, I18N::Game::ItemInappropriateForS, I18N::Game::OperationRefining);
+        break;
+    default:
+        mu_swprintf(pszNameOut, L"%ls", I18N::Game::ImproperItemsForCombination);
+        break;
+    }
+    return TRUE;
+}
+} // namespace
+
 BOOL CMixRecipes::GetCurRecipeName(wchar_t* pszNameOut, int iNameLine)
 {
     if (!IsReadyToMix())
-    {
-        if (iNameLine == 1)
-        {
-            switch (g_MixRecipeMgr.GetMixInventoryType())
-            {
-            case MIXTYPE_TRAINER:
-                mu_swprintf(pszNameOut, I18N::Game::ItemInappropriateForS, I18N::Game::OperationResurrecting);
-                break;
-            case MIXTYPE_OSBOURNE:
-                mu_swprintf(pszNameOut, I18N::Game::ItemInappropriateForS, I18N::Game::OperationRefining);
-                break;
-            case MIXTYPE_JERRIDON:
-                mu_swprintf(pszNameOut, I18N::Game::ItemInappropriateForS, I18N::Game::OperationRestoring);
-                break;
-            case MIXTYPE_ELPIS:
-                mu_swprintf(pszNameOut, I18N::Game::ItemInappropriateForS, I18N::Game::OperationRefining);
-                break;
-            default:
-                mu_swprintf(pszNameOut, L"%ls", I18N::Game::ImproperItemsForCombination);
-                break;
-            }
-            return TRUE;
-        }
-        else return FALSE;
-    }
+        return GetNoMatchName(pszNameOut, iNameLine);
     return GetRecipeName(GetCurRecipe(), pszNameOut, iNameLine, FALSE);
 }
 
@@ -1319,6 +1325,40 @@ void CMixRecipeMgr::CheckMixInventory()
 
     CheckRecipe(m_MixItemInventory.GetNumMixItems(), m_MixItemInventory.GetMixItems());
     CheckRecipeSimilarity(m_MixItemInventory.GetNumMixItems(), m_MixItemInventory.GetMixItems());
+}
+
+GameLogic::Items::MixOutcome CMixRecipeMgr::GetMixOutcome()
+{
+    CMixRecipes& recipes = m_MixRecipe[GetMixInventoryType()];
+    return m_Preview.Resolve({
+        .ready = recipes.IsReadyToMix() == TRUE,
+        .mixId = recipes.GetCurMixID(),
+        .successRate = recipes.GetSuccessRate(),
+        .price = recipes.GetReqiredZen(),
+    });
+}
+
+MIX_RECIPE* CMixRecipeMgr::GetCurRecipe()
+{
+    MIX_RECIPE* local = m_MixRecipe[GetMixInventoryType()].GetCurRecipe();
+    if (!m_Preview.IsFromServer() || local == nullptr)
+        return local;
+
+    // The server's mix number may stand for several mixes; the client's recipe names it only when both agree.
+    const GameLogic::Items::MixOutcome outcome = GetMixOutcome();
+    return outcome.ready && local->m_iMixID == outcome.mixId ? local : nullptr;
+}
+
+BOOL CMixRecipeMgr::GetCurRecipeName(wchar_t* pszNameOut, int iNameLine)
+{
+    if (!m_Preview.IsFromServer() || GetCurRecipe() != nullptr)
+        return m_MixRecipe[GetMixInventoryType()].GetCurRecipeName(pszNameOut, iNameLine);
+    if (m_Preview.State() == GameLogic::Items::MixPreviewState::NoMatch)
+        return GetNoMatchName(pszNameOut, iNameLine);
+
+    // Waiting for the server, or a mix of the server's the client's recipes do not name.
+    pszNameOut[0] = L'\0';
+    return FALSE;
 }
 
 int CMixRecipeMgr::GetSeedSphereID(int iOrder)

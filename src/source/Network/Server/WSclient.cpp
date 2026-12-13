@@ -87,6 +87,7 @@
 #include "Engine/Physics/PhysicsManager.h"
 #include "GameLogic/Events/Event.h"
 #include "GameLogic/Items/MixMgr.h"
+#include "GameLogic/Items/MixPreview.h"
 #include "World/MapInfra/MapManager.h"
 #include "World/MapInfra/MapLoad.h"
 #include "GameLogic/Events/SenatusInfo.h"
@@ -8730,6 +8731,19 @@ void ReceiveServerCommand(const BYTE* ReceiveBuffer)
     }
 }
 
+void ReceiveMixPreview(std::span<const BYTE> ReceiveBuffer)
+{
+    const auto answer = GameLogic::Items::ParseMixPreviewAnswer(ReceiveBuffer);
+    if (!answer)
+    {
+        assert(false);
+        return;
+    }
+    UI::Mix::ReceivePreview(*answer);
+    g_ConsoleDebug->Write(MCD_RECEIVE, L"0x88 [ReceiveMixPreview(%d %d %u)]", answer->mixType, answer->successRate,
+                          answer->price);
+}
+
 void ReceiveMixExit(const BYTE* ReceiveBuffer)
 {
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x87 [ReceiveMixExit]");
@@ -14142,6 +14156,9 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
         break;
     case 0x87:
         ReceiveMixExit(ReceiveBuffer);
+        break;
+    case 0x88:
+        ReceiveMixPreview(received_span);
         break;
     case 0x8E:
     {

@@ -35,6 +35,11 @@ void PlaceMovedItem(int slot, std::span<const std::uint8_t> itemData)
         g_pMixInventory->InsertItem(slot, itemData);
 }
 
+void ReceivePreview(const GameLogic::Items::MixPreviewAnswer& answer)
+{
+    g_pMixInventory->ReceivePreview(answer);
+}
+
 bool IsLuckyItemAwaiting(bool requireVisible)
 {
     if (requireVisible && !UI::Windows::IsVisible(mu::ui::window::INTERFACE_LUCKYITEMWND))
