@@ -8,25 +8,31 @@ numbers instead of its own calculation from the client's recipes.
 ## Where the numbers come from
 
 OpenMU sends `ItemCraftingPreviewExtended` (C1, code 0x88) to clients that
-announce Season 6 Episode 3 or later. It sends one after every item that moves
-into, out of or within the mix box, and after every mix:
+announce Season 6 Episode 3 or later. It sends one after each item move into,
+out of or within the mix box that it carries out, and after each mix it
+carries out. A refused move or an unknown mix number gets none.
 
 - **mix**: the number of the mix the items make, which the window sends back
   when you combine; 0 when the items make no mix;
 - **success rate**: in percent, with the character's bonuses already in it;
 - **price**: in zen, before the chaos machine's tax.
 
-The window keeps one state per opening:
+OpenMU works out the preview only for its standard mixes; a mix with its own
+custom handler is reported as no match.
+
+## What the window shows
 
 | State | When | What the window shows and allows |
 |---|---|---|
-| no answer yet | the window opened and the server sent nothing yet | its own recipes, as without the server |
-| waiting | the box changed after an answer | no mix: no rate, no price, combining refused |
-| no match | the server answered mix 0 | no mix, even when the client's recipes would match |
+| no previews | the server has sent none since you connected | its own recipes, as without the server |
+| waiting | you changed the box and the server's answer is on its way | the last answer's rate and price, in the not-ready style; combining does nothing |
+| no match | the server answered mix 0 | no mix, no rate, no price, even when the client's recipes would match |
 | match | the server answered a mix | the server's mix, rate and price |
 
-Only "no answer yet" falls back to the client's recipes. A server that never
-sends the packet leaves the window in that state, so it works as before.
+Only "no previews" falls back to the client's recipes. A server that never
+sends the packet leaves the window in that state, so it works as before. Once
+a server has sent one, every mix window waits for its answers until you log
+out, go back to the character list or the connection ends.
 
 With the server's numbers:
 
@@ -40,16 +46,7 @@ With the server's numbers:
   look a recipe up by the number alone; without a matching recipe the name
   stays empty and the server checks level and room when you combine.
 
-## Answers and box changes
-
-The packet has no revision number. The window takes an answer as the answer
-for the box it shows when the answer arrives: the server sends it after the
-move or mix result that changed the box, on the same ordered connection, so
-the window has applied that change by then. It reads the box again just
-before it applies the answer.
-
-When the box changes after an answer, the window waits for the next one. When
-the box returns to the items of the last answer, for example an item picked
-up and put back where it was without a move reaching the server, that answer
-applies again. An answer that arrives while no mix window is open is ignored,
-and each opening starts without an answer.
+An item you pick up from the box still counts as in the box until it lands
+somewhere else, as it does on the server. When an item goes back where it was
+without the server moving it, the window shows the last answer for those items
+again.
