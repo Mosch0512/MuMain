@@ -11,8 +11,37 @@
 #include "GameLogic/Skills/SkillManager.h"
 #include "GameLogic/Items/ItemCategories.h"
 #include "Data/GameData/ItemData/ItemDatabase.h"
+#include <climits>
+#include <cmath>
 
 using namespace SEASON3A;
+
+namespace
+{
+// A step of the success rate formula: a result too large for a float counts as 0.
+float FiniteOrZero(float value)
+{
+    return std::isfinite(value) ? value : 0.0f;
+}
+
+// The whole number part of a formula value, held to the int range.
+int ToRate(float value)
+{
+    if (!std::isfinite(value))
+    {
+        return 0;
+    }
+    if (value >= 2147483648.0f)
+    {
+        return INT_MAX;
+    }
+    if (value <= -2147483648.0f)
+    {
+        return INT_MIN;
+    }
+    return static_cast<int>(value);
+}
+} // namespace
 
 CMixRecipeMgr g_MixRecipeMgr;
 
@@ -863,7 +892,7 @@ void CMixRecipes::CalcMixRate(int iNumMixItems, CMixItem* pMixItems)
 
     m_pMixRates = GetCurRecipe()->m_RateToken;
     m_iMixRateIter = 0;
-    m_iSuccessRate = (int)MixrateAddSub();
+    m_iSuccessRate = ToRate(MixrateAddSub());
 
     if (m_iSuccessRate > GetCurRecipe()->m_iSuccessRate)
     {
@@ -892,11 +921,11 @@ float CMixRecipes::MixrateAddSub()
         {
         case MRCP_ADD:
             ++m_iMixRateIter;
-            fLvalue += MixrateMulDiv();
+            fLvalue = FiniteOrZero(fLvalue + MixrateMulDiv());
             break;
         case MRCP_SUB:
             ++m_iMixRateIter;
-            fLvalue -= MixrateMulDiv();
+            fLvalue = FiniteOrZero(fLvalue - MixrateMulDiv());
             break;
         default:
             fLvalue = MixrateMulDiv();
@@ -921,11 +950,14 @@ float CMixRecipes::MixrateMulDiv()
             return fLvalue;
         case MRCP_MUL:
             ++m_iMixRateIter;
-            fLvalue *= MixrateFactor();
+            fLvalue = FiniteOrZero(fLvalue * MixrateFactor());
             break;
         case MRCP_DIV:
             ++m_iMixRateIter;
-            fLvalue /= MixrateFactor();
+            {
+                const float divisor = MixrateFactor();
+                fLvalue = divisor == 0.0f ? 0.0f : FiniteOrZero(fLvalue / divisor);
+            }
             break;
         default:
             fLvalue = MixrateFactor();
@@ -947,7 +979,7 @@ float CMixRecipes::MixrateFactor()
         ++m_iMixRateIter;
         if (m_pMixRates[m_iMixRateIter].op != MRCP_LP) assert(!"m_pMixRates error");
         ++m_iMixRateIter;
-        fValue = int(MixrateAddSub());
+        fValue = static_cast<float>(ToRate(MixrateAddSub()));
         break;
     case MRCP_NUMBER:
         fValue = (float)m_pMixRates[m_iMixRateIter].value;

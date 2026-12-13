@@ -6,11 +6,13 @@
 
 #include "Data/DataHandler/MixData/MixRecipeStorage.h"
 #include "Data/GameData/MixData/MixRecipesJson.h"
+#include "GameLogic/Items/MixMgr.h"
 
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -229,9 +231,13 @@ TEST_CASE("MixRecipes.json: wrong values are fatal, name the field and leave the
     checkFatal(R"({"mixType": "trainer"})", "recipes[0].id");
     checkFatal(TrainerRecipe(R"("zenType": "AB")"), "recipes[0].zenType");
     checkFatal(TrainerRecipe(R"("zen": -1)"), "recipes[0].zen");
-    checkFatal(TrainerRecipe(R"("zen": 4294967296)"), "recipes[0].zen");
+    checkFatal(TrainerRecipe(R"("zen": 2147483648)"), "recipes[0].zen");
+    checkFatal(R"({"mixType": "trainer", "id": -1})", "recipes[0].id");
+    checkFatal(R"({"mixType": "trainer", "id": 256})", "recipes[0].id");
     checkFatal(TrainerRecipe(R"("name": [1, 2, 3, 4])"), "recipes[0].name");
     checkFatal(TrainerRecipe(R"("successRate": ["item", "%"])"), "recipes[0].successRate[1]");
+    checkFatal(TrainerRecipe(R"("successRate": [1e39])"), "recipes[0].successRate[0]");
+    checkFatal(TrainerRecipe(R"("successRate": [1, "+", -1e39])"), "recipes[0].successRate[2]");
     checkFatal(TrainerRecipe(R"("sources": [{"special": ["shiny"]}])"), "recipes[0].sources[0].special");
     checkFatal(TrainerRecipe(R"("sources": [{"itemMin": 40000}])"), "recipes[0].sources[0].itemMin");
 }
@@ -315,13 +321,21 @@ TEST_CASE("MixRecipes.json: an unknown text number and a range the wrong way rou
     CHECK(CountRecipes(ranges.recipes) == 1);
 }
 
-TEST_CASE("MixRecipes.json: the zen takes the whole unsigned 32-bit range [data][mix]")
+TEST_CASE("MixRecipes.json: the zen goes up to the largest int, the id from 0 to 255 [data][mix]")
 {
-    const ReadResult result = ReadRecipe(TrainerRecipe(R"("zen": 4294967295)"));
+    const ReadResult zen = ReadRecipe(TrainerRecipe(R"("zen": 2147483647)"));
+    REQUIRE(zen.issues.empty());
+    REQUIRE(zen.recipes[SEASON3A::MIXTYPE_TRAINER].size() == 1);
+    CHECK(zen.recipes[SEASON3A::MIXTYPE_TRAINER].front().m_dwRequiredZen == 2147483647u);
 
-    REQUIRE(result.issues.empty());
-    REQUIRE(result.recipes[SEASON3A::MIXTYPE_TRAINER].size() == 1);
-    CHECK(result.recipes[SEASON3A::MIXTYPE_TRAINER].front().m_dwRequiredZen == 4294967295u);
+    for (const int id : {0, 255})
+    {
+        INFO("id " << id);
+        const ReadResult result = ReadRecipe(R"({"mixType": "trainer", "id": )" + std::to_string(id) + "}");
+        REQUIRE(result.issues.empty());
+        REQUIRE(result.recipes[SEASON3A::MIXTYPE_TRAINER].size() == 1);
+        CHECK(result.recipes[SEASON3A::MIXTYPE_TRAINER].front().m_iMixID == id);
+    }
 }
 
 TEST_CASE("MixRecipes.json: a recipe's values go into the fields the mix window reads [data][mix]")
@@ -368,4 +382,44 @@ TEST_CASE("MixRecipes.json: a recipe's values go into the fields the mix window 
     CHECK(source.m_iCountMin == 1);
     CHECK(source.m_iCountMax == 3);
     CHECK(source.m_dwSpecialItem == (SEASON3A::RCP_SP_EXCELLENT | SEASON3A::RCP_SP_SOCKETITEM));
+}
+
+namespace
+{
+// The success rate the mix window works out for a recipe, with `itemValue` as the value of the items in the box.
+class SuccessRateProbe : public SEASON3A::CMixRecipes
+{
+public:
+    int Evaluate(const MIX_RECIPE& recipe, DWORD itemValue)
+    {
+        Reset();
+        AddRecipe(std::make_unique<MIX_RECIPE>(recipe).release());
+        m_iCurMixIndex = 1;
+        m_dwTotalItemValue = itemValue;
+        SEASON3A::CMixItem none;
+        CalcMixRate(0, &none);
+        return GetSuccessRate();
+    }
+};
+
+int SuccessRate(const std::string& formula, DWORD itemValue = 0)
+{
+    const ReadResult result = ReadRecipe(TrainerRecipe(R"("maxSuccessRate": 60, "successRate": )" + formula));
+    REQUIRE(result.issues.empty());
+    REQUIRE(result.recipes[SEASON3A::MIXTYPE_TRAINER].size() == 1);
+    SuccessRateProbe probe;
+    return probe.Evaluate(result.recipes[SEASON3A::MIXTYPE_TRAINER].front(), itemValue);
+}
+} // namespace
+
+TEST_CASE("Mix window: a success rate out of the int range is capped, a division by zero or an overflow is 0 "
+          "[data][mix]")
+{
+    CHECK(SuccessRate(R"(["item", "/", 20000])", 1000000) == 50);
+    CHECK(SuccessRate(R"([100, "/", 0])") == 0);
+    CHECK(SuccessRate(R"(["item", "/", "luck"])", 5) == 0);
+    CHECK(SuccessRate(R"([1e30, "*", 1e30])") == 0);
+    CHECK(SuccessRate(R"([1000000, "*", 1000000, "*", 1000000])") == 60);
+    CHECK(SuccessRate(R"(["item"])", 0xFFFFFFFF) == 60);
+    CHECK(SuccessRate(R"j(["int", "(", "item", "*", 1000, ")", "/", 1000])j", 4000000000) == 60);
 }

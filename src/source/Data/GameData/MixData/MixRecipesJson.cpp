@@ -8,7 +8,9 @@
 #include <algorithm>
 #include <array>
 #include <climits>
+#include <cmath>
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -109,10 +111,11 @@ const Items::Json::KeySet SourceKeys{Keys::ItemMin,   Keys::ItemMax,   Keys::Lev
                                      Keys::OptionMin, Keys::OptionMax, Keys::DurabilityMin, Keys::DurabilityMax,
                                      Keys::CountMin,  Keys::CountMax,  Keys::Special};
 
-// The item numbers of the sources are shorts, the zen an unsigned 32-bit number; the other numbers ints.
+// The item numbers of the sources are shorts, the recipe id a byte as the mix request carries it; the zen goes up to
+// the largest int, the price the mix window works with; the other numbers ints.
 constexpr int MinItemNumber = SHRT_MIN;
 constexpr int MaxItemNumber = SHRT_MAX;
-constexpr long long MaxZen = UINT32_MAX;
+constexpr int MaxRecipeId = UCHAR_MAX;
 
 // "a, b or c" of the names of a table of names or of (name, value) pairs.
 template <typename TEntry, size_t Count> std::string ListNames(const std::array<TEntry, Count>& entries)
@@ -234,24 +237,6 @@ public:
         return true;
     }
 
-    // The zen, an unsigned 32-bit number.
-    bool Zen(DWORD& zen)
-    {
-        const OrderedJson* found = Find(Keys::Zen);
-        if (found == nullptr)
-        {
-            return true;
-        }
-        long long number = 0;
-        if (!found->is_number_integer() || !Data::Json::ReadWholeNumber(*found, number) || number < 0 ||
-            number > MaxZen)
-        {
-            return Fail(Field(Keys::Zen), "must be a whole number from 0 to " + std::to_string(MaxZen));
-        }
-        zen = static_cast<DWORD>(number);
-        return true;
-    }
-
     // A warning when the source's `minKey` is above its `maxKey`: no item fits.
     template <typename T> void WarnAboutRange(const char* minKey, T minimum, const char* maxKey, T maximum)
     {
@@ -313,7 +298,12 @@ bool ReadRateToken(EntryReader& reader, const OrderedJson& json, const std::stri
 {
     if (json.is_number())
     {
-        token = {SEASON3A::MRCP_NUMBER, json.get<float>()};
+        const double number = json.get<double>();
+        if (!std::isfinite(number) || std::fabs(number) > std::numeric_limits<float>::max())
+        {
+            return reader.Fail(field, json.dump() + " is too large for a float");
+        }
+        token = {SEASON3A::MRCP_NUMBER, static_cast<float>(number)};
         return true;
     }
     const auto named = std::find_if(RateTokenNames.begin(), RateTokenNames.end(),
@@ -551,15 +541,15 @@ bool ReadSources(EntryReader& reader, MIX_RECIPE& recipe)
 bool ReadRecipe(EntryReader& reader, int& mixType, MIX_RECIPE& recipe)
 {
     reader.WarnAboutUnknownKeys(RecipeKeys);
-    return ReadMixType(reader, mixType) && reader.Whole(Keys::Id, 0, INT_MAX, recipe.m_iMixID, true) &&
+    return ReadMixType(reader, mixType) && reader.Whole(Keys::Id, 0, MaxRecipeId, recipe.m_iMixID, true) &&
            reader.Texts(Keys::Name, recipe.m_iMixName, MAX_MIX_NAMES) &&
            reader.Texts(Keys::Description, recipe.m_iMixDesc, MAX_MIX_DESCRIPTIONS) &&
            reader.Texts(Keys::Advice, recipe.m_iMixAdvice, MAX_MIX_DESCRIPTIONS) &&
            reader.Whole(Keys::Width, INT_MIN, INT_MAX, recipe.m_iWidth) &&
            reader.Whole(Keys::Height, INT_MIN, INT_MAX, recipe.m_iHeight) &&
            reader.Whole(Keys::RequiredLevel, INT_MIN, INT_MAX, recipe.m_iRequiredLevel) &&
-           reader.Letter(Keys::ZenType, recipe.m_bRequiredZenType) && reader.Zen(recipe.m_dwRequiredZen) &&
-           ReadSuccessRate(reader, recipe) &&
+           reader.Letter(Keys::ZenType, recipe.m_bRequiredZenType) &&
+           reader.Whole(Keys::Zen, 0, INT_MAX, recipe.m_dwRequiredZen) && ReadSuccessRate(reader, recipe) &&
            reader.Whole(Keys::MaxSuccessRate, INT_MIN, INT_MAX, recipe.m_iSuccessRate) &&
            reader.Letter(Keys::MixOption, recipe.m_bMixOption) &&
            reader.Letter(Keys::CharmOption, recipe.m_bCharmOption) &&
