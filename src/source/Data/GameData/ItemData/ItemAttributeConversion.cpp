@@ -135,6 +135,7 @@ void CopyFieldsNotInItemAttribute(const ItemDefinition& source, ItemDefinition& 
     target.droppableWhileRented = source.droppableWhileRented;
     target.personalShopSellableWhileRented = source.personalShopSellableWhileRented;
     target.sellableWhenRentalExpired = source.sellableWhenRentalExpired;
+    target.mixStackable = source.mixStackable;
 }
 
 namespace

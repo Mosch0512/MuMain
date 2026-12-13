@@ -9,10 +9,12 @@
 #include "Engine/Object/ZzzCharacter.h"
 #include "GameLogic/Items/EquipmentRestrictions.h"
 #include "GameLogic/Items/ItemCategories.h"
+#include "GameLogic/Items/MixMgr.h"
 #include "GameLogic/Items/ShopRestrictions.h"
 #include "GameLogic/Items/TradeRestrictions.h"
 #include "World/MapInfra/MapManager.h"
 
+#include <algorithm>
 #include <vector>
 
 extern CHARACTER* Hero;
@@ -542,4 +544,72 @@ TEST_CASE("In Icarus the last flight equipment cannot be taken off [data][items]
     CHECK(CanTakeOff(EQUIPMENT_WING, WD_39KANTURU_3RD, &none, &wings));
     CHECK(RequiresFlight(WD_10HEAVEN));
     CHECK_FALSE(RequiresFlight(WD_39KANTURU_3RD));
+}
+
+namespace
+{
+// The items the old CMixItem list stacked.
+constexpr int MixStackableTypes[] = {ITEM_LARGE_HEALING_POTION,         ITEM_SMALL_COMPLEX_POTION,
+                                     ITEM_MEDIUM_COMPLEX_POTION,        ITEM_TALISMAN_OF_LUCK,
+                                     ITEM_WHITE_CHERRY_BLOSSOM_BRANCH,  ITEM_RED_CHERRY_BLOSSOM_BRANCH,
+                                     ITEM_GOLDEN_CHERRY_BLOSSOM_BRANCH, ITEM_POTION + 100};
+
+constexpr int MixStackDurability = 5;
+
+SEASON3A::CMixItem MakeMixItem(int itemType)
+{
+    ITEM item = MakeItem(itemType, {.durability = MixStackDurability});
+    return SEASON3A::CMixItem(&item, 0);
+}
+} // namespace
+
+TEST_CASE("The items that stacked in a mix window still do, by their item data, and no other [data][items][rules]")
+{
+    ShippedItemsWithHero items;
+
+    for (const int itemType : MixStackableTypes)
+    {
+        CAPTURE(itemType);
+        CHECK(g_ItemDatabase.IsAllowed(itemType, ItemAction::StackInMix));
+        const SEASON3A::CMixItem mixItem = MakeMixItem(itemType);
+        CHECK(mixItem.m_bCanStack);
+        CHECK(mixItem.m_iCount == MixStackDurability);
+    }
+    for (const ItemDefinition& definition : g_ItemDatabase.GetAllSlots())
+    {
+        const int itemType = MakeItemType(definition.group, definition.number);
+        if (!definition.Exists() || std::ranges::find(MixStackableTypes, itemType) != std::end(MixStackableTypes))
+        {
+            continue;
+        }
+        CAPTURE(itemType);
+        CHECK_FALSE(g_ItemDatabase.IsAllowed(itemType, ItemAction::StackInMix));
+    }
+
+    const SEASON3A::CMixItem chaos = MakeMixItem(ITEM_JEWEL_OF_CHAOS);
+    CHECK_FALSE(chaos.m_bCanStack);
+    CHECK(chaos.m_iCount == 1);
+}
+
+TEST_CASE("An item stacks in a mix window when its data says so [data][items][rules]")
+{
+    ShippedItemsWithHero items;
+    std::vector<ItemDefinition> definitions;
+    for (const ItemDefinition& definition : g_ItemDatabase.GetAllSlots())
+    {
+        if (definition.Exists())
+        {
+            definitions.push_back(definition);
+        }
+    }
+    const auto apple =
+        std::ranges::find_if(definitions, [](const ItemDefinition& definition)
+                             { return MakeItemType(definition.group, definition.number) == ITEM_APPLE; });
+    REQUIRE(apple != definitions.end());
+    CHECK_FALSE(MakeMixItem(ITEM_APPLE).m_bCanStack);
+
+    apple->mixStackable = true;
+    g_ItemDatabase.Build(definitions);
+    CHECK(MakeMixItem(ITEM_APPLE).m_bCanStack);
+    CHECK(MakeMixItem(ITEM_APPLE).m_iCount == MixStackDurability);
 }

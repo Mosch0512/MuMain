@@ -14,7 +14,7 @@ std::span<const ItemRuleFlag> GetItemRuleFlags()
 {
     using Data::Items::ItemAction;
     using Data::Items::ItemDefinition;
-    static const std::array<ItemRuleFlag, 9> flags = {{
+    static const std::array<ItemRuleFlag, 10> flags = {{
         {ItemAction::Trade, &ItemDefinition::tradable, &I18N::Editor::Tradable},
         {ItemAction::Drop, &ItemDefinition::droppable, &I18N::Editor::Droppable},
         {ItemAction::Store, &ItemDefinition::storable, &I18N::Editor::Storable},
@@ -26,6 +26,7 @@ std::span<const ItemRuleFlag> GetItemRuleFlags()
          &I18N::Editor::SellableInAPersonalShopWhileRented},
         {ItemAction::SellWhenRentalExpired, &ItemDefinition::sellableWhenRentalExpired,
          &I18N::Editor::SellableWhenTheRentalExpired},
+        {ItemAction::StackInMix, &ItemDefinition::mixStackable, &I18N::Editor::StacksInAMixWindow},
     }};
     return flags;
 }

@@ -1061,6 +1061,21 @@ TEST_CASE("Rental rules are kept through write and read [data][items]")
     CHECK(result.items.front().IsAllowed(ItemAction::SellWhenRentalExpired));
 }
 
+TEST_CASE("The mix window stacking flag is kept through write and read [data][items]")
+{
+    ItemDefinition kris = MakeKris();
+    CHECK(WriteItemGroupJson(0, std::vector<ItemDefinition>{kris}).find("mixStackable") == std::string::npos);
+
+    kris.mixStackable = true;
+    const std::string text = WriteItemGroupJson(0, std::vector<ItemDefinition>{kris});
+    CHECK(text.find(R"("mixStackable": true)") != std::string::npos);
+
+    const ReadResult result = Read(text);
+    REQUIRE(result.items.size() == 1);
+    CHECK(result.items.front().mixStackable);
+    CHECK(result.items.front().IsAllowed(ItemAction::StackInMix));
+}
+
 TEST_CASE("A slot saved as a number before phase 3 still loads [data][items]")
 {
     const ReadResult result = Read(GroupFile(0, R"({"number": 0, "name": "Kris", "slot": 7})"));

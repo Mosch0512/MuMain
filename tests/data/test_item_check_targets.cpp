@@ -72,6 +72,7 @@ TEST_CASE("The item checks send each field of an item to the tool that edits it 
         {"excellentRaisesLevel", ItemTool::Requirements},
         {"tradable", ItemTool::Rules},
         {"sellableWhenRentalExpired", ItemTool::Rules},
+        {"mixStackable", ItemTool::Rules},
         {"tags", ItemTool::Categories},
         {"groundLabels[1]", ItemTool::Tooltip},
         // The tooltip layout and the item's own changes to it (the class-line warning, a layout or line id the

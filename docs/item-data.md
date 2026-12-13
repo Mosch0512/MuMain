@@ -191,6 +191,7 @@ variants or option words. An online keyword need not select the same items offli
 | `petStats` | Only for the Dark Lord's pets (`darkLordPet` tag): the formulas of their damage, attack speed and attack success rate, which the pet window shows and the command row's hint counts; see [Pet stats](#pet-stats). A client-only field (OpenMU keeps the Dark Raven's in its `ClassDarkLord` attribute relationships and has no Dark Horse damage); the bmd import keeps it |
 | `tradable`, `droppable`, `storable`, `sellable`, `personalShopSellable`, `repairable` | What a player may do with the item; see [Rules](#rules). Only `false` is written |
 | `droppableWhileRented`, `personalShopSellableWhileRented`, `sellableWhenRentalExpired` | What changes for a rented item; see [Rules](#rules) |
+| `mixStackable` | Several of the item count as one stack in a mix window; see [Rules](#rules). Only `true` is written. A client-only field (OpenMU has none; the server counts stacked items itself); the bmd import keeps it |
 
 ### Tags
 
@@ -727,6 +728,12 @@ Rented items (items with a rental time) can never be stored. For the rest:
 | `droppableWhileRented` | `true` | `false`: the item cannot be dropped while it is rented |
 | `personalShopSellableWhileRented` | `true` | `false`: the item cannot be sold in a personal shop while it is rented |
 | `sellableWhenRentalExpired` | `false` | `true`: the item can be sold to an NPC once its rental time ran out, even when `sellable` is `false` |
+
+`mixStackable` (default `false`): in a mix window, the item's durability is
+how many of it there are, and items of another durability count as the same
+item, so a recipe can ask for a number of them. The potions the mixes take
+(Large Healing Potion, Small Complex Potion, Complex Potion), the Talisman of
+Luck, the three Cherry Blossom Branches and the Lucky Coin have it.
 
 An item the client does not know (no definition for its group and number)
 allows no action.
