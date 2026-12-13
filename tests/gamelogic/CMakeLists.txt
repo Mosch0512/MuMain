@@ -280,3 +280,11 @@ mu_add_test(
     NAME friend_request_tests
     SOURCES test_friend_request.cpp
 )
+
+mu_add_test(
+    NAME mix_preview_tests
+    SOURCES
+        test_mix_preview.cpp
+    LINK_LIBS
+        MuClient
+)

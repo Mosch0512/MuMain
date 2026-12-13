@@ -73,6 +73,7 @@
 #include "Network/Server/CSMapServer.h"
 #include "Network/Server/IllusionTempleResult.h"
 #include "Network/Server/MasterSkillList.h"
+#include "Network/Server/MixPreviewPacket.h"
 #include "Network/Server/TransformViewportEntry.h"
 #include "GameLogic/NPCs/npcGateSwitch.h"
 #include "GameLogic/Items/CComGem.h"
@@ -719,6 +720,7 @@ void ReceiveJoinServer(const BYTE* ReceiveBuffer)
     }
 
     g_GuildCache.Reset();
+    g_MixRecipeMgr.GetPreview().ForgetServer();
 
     // Last, once the join is handled: a login the login screen's reconnect waits to
     // send goes out only to a server that let the client in, and not while the
@@ -1086,6 +1088,7 @@ BOOL ReceiveLogOut(const BYTE* ReceiveBuffer, BOOL bEncrypted)
     {
     case 0:
         g_GuildCache.Reset();
+        g_MixRecipeMgr.GetPreview().ForgetServer();
         memset(GuildMark[MARK_EDIT].Mark, 0, sizeof(GuildMark[MARK_EDIT].Mark));
         memset(GuildMark[MARK_EDIT].GuildName, 0, sizeof(GuildMark[MARK_EDIT].GuildName));
         SelectMarkColor = 0;
@@ -1101,6 +1104,7 @@ BOOL ReceiveLogOut(const BYTE* ReceiveBuffer, BOOL bEncrypted)
         MUHelper::g_MuHelper.EndSession();
         ReleaseMainData();
         CryWolfMVPInit();
+        g_MixRecipeMgr.GetPreview().ForgetServer();
 
         SceneFlag = CHARACTER_SCENE;
         CurrentProtocolState = REQUEST_CHARACTERS_LIST;
@@ -1122,6 +1126,7 @@ BOOL ReceiveLogOut(const BYTE* ReceiveBuffer, BOOL bEncrypted)
         }
 
         g_GuildCache.Reset();
+        g_MixRecipeMgr.GetPreview().ForgetServer();
         memset(GuildMark[MARK_EDIT].Mark, 0, sizeof(GuildMark[MARK_EDIT].Mark));
         memset(GuildMark[MARK_EDIT].GuildName, 0, sizeof(GuildMark[MARK_EDIT].GuildName));
         SelectMarkColor = 0;
@@ -1172,6 +1177,7 @@ void ResetClientToLoginScene()
     ReleaseMainData();
 
     g_GuildCache.Reset();
+    g_MixRecipeMgr.GetPreview().ForgetServer();
     memset(GuildMark[MARK_EDIT].Mark, 0, sizeof(GuildMark[MARK_EDIT].Mark));
     memset(GuildMark[MARK_EDIT].GuildName, 0, sizeof(GuildMark[MARK_EDIT].GuildName));
     SelectMarkColor = 0;
@@ -8730,6 +8736,19 @@ void ReceiveServerCommand(const BYTE* ReceiveBuffer)
     }
 }
 
+void ReceiveMixPreview(std::span<const BYTE> ReceiveBuffer)
+{
+    const auto answer = Network::Packets::ParseMixPreview(ReceiveBuffer);
+    if (!answer)
+    {
+        assert(false);
+        return;
+    }
+    UI::Mix::ReceivePreview(*answer);
+    g_ConsoleDebug->Write(MCD_RECEIVE, L"0x88 [ReceiveMixPreview(%d %d %u)]", answer->mixType, answer->successRate,
+                          answer->price);
+}
+
 void ReceiveMixExit(const BYTE* ReceiveBuffer)
 {
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x87 [ReceiveMixExit]");
@@ -14142,6 +14161,9 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
         break;
     case 0x87:
         ReceiveMixExit(ReceiveBuffer);
+        break;
+    case 0x88:
+        ReceiveMixPreview(received_span);
         break;
     case 0x8E:
     {

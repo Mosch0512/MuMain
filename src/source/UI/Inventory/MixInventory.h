@@ -8,11 +8,15 @@
 #include "UI/Inventory/InventoryCtrl.h"
 #include "UI/Inventory/MyInventory.h"
 #include "UI/Inventory/SocketListSelection.h"
+#include "GameLogic/Items/MixPreview.h"
 #include "UI/RmlBridge/RmlThemedView.h"
 #include <span>
 #include <vector>
 
-namespace Rml { class ElementDocument; }
+namespace Rml
+{
+class ElementDocument;
+}
 
 namespace mu::ui::window
 {
@@ -39,6 +43,8 @@ namespace mu::ui::window
 
         UI::Inventory::SocketListSelection m_SocketSelection;
         std::vector<DWORD> m_SocketItemKeys;
+        // The box as the server sees it, for its preview.
+        std::vector<GameLogic::Items::MixBoxItem> m_PreviewBox;
         bool m_SocketTextDirty = true;
 
         struct SocketListLine
@@ -140,6 +146,8 @@ namespace mu::ui::window
 
         void OpeningProcess();
         bool ClosingProcess();
+        // The server's preview for the box; the box is read first, as the answer follows the change that made it.
+        void ReceivePreview(const GameLogic::Items::MixPreviewAnswer& answer);
 
         void SetMixState(int iMixState);
         int GetMixState() { return m_iMixState; }
@@ -181,6 +189,7 @@ namespace mu::ui::window
     void ConfirmMix(int mixType, int mixId, int socketIndex, const std::vector<DWORD>& itemKeys);
 
         bool CheckMixInventory();
+        void DescribePreviewBox();
         bool Mix();
         void RenderMixEffect();
 

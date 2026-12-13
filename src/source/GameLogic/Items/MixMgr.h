@@ -2,6 +2,7 @@
 #define _MIX_MGR_H_
 
 #pragma once
+#include "GameLogic/Items/MixPreview.h"
 
 #include "Data/GameData/MixData/MixRecipe.h"
 #include "Data/GameData/MixData/MixRecipeTexts.h"
@@ -206,34 +207,37 @@ namespace SEASON3A
         {
             return m_MixRecipe[GetMixInventoryType()].CheckRecipeSimilarity(iNumMixItems, pMixItems);
         }
+        // Readiness, mix, rate and price come from the server's preview once it sent one (MixPreview).
         BOOL IsReadyToMix()
         {
-            return m_MixRecipe[GetMixInventoryType()].IsReadyToMix();
+            return GetMixOutcome().ready ? TRUE : FALSE;
         }
-        MIX_RECIPE* GetCurRecipe()
-        {
-            return m_MixRecipe[GetMixInventoryType()].GetCurRecipe();
-        }
+        // The client's recipe for the box, only while it is the mix the window confirms.
+        MIX_RECIPE* GetCurRecipe();
         int GetSuccessRate()
         {
-            return m_MixRecipe[GetMixInventoryType()].GetSuccessRate();
+            return GetMixOutcome().successRate;
         }
         int GetReqiredZen()
         {
-            return m_MixRecipe[GetMixInventoryType()].GetReqiredZen();
+            return static_cast<int>(GetMixOutcome().price);
         }
         int GetCurMixID()
         {
-            return m_MixRecipe[GetMixInventoryType()].GetCurMixID();
+            return GetMixOutcome().mixId;
         }
-        BOOL GetCurRecipeName(wchar_t* pszNameOut, int iNameLine)
-        {
-            return m_MixRecipe[GetMixInventoryType()].GetCurRecipeName(pszNameOut, iNameLine);
-        }
+        BOOL GetCurRecipeName(wchar_t* pszNameOut, int iNameLine);
         BOOL GetCurRecipeDesc(wchar_t* pszDescOut, int iDescLine)
         {
+            if (GetCurRecipe() == nullptr)
+                return FALSE;
             return m_MixRecipe[GetMixInventoryType()].GetCurRecipeDesc(pszDescOut, iDescLine);
         }
+        GameLogic::Items::MixPreview& GetPreview()
+        {
+            return m_Preview;
+        }
+        GameLogic::Items::MixOutcome GetMixOutcome();
         MIX_RECIPE* GetMostSimilarRecipe()
         {
             return m_MixRecipe[GetMixInventoryType()].GetMostSimilarRecipe();
@@ -285,6 +289,7 @@ namespace SEASON3A
         int m_iMixSubType;
         BOOL m_bIsMixInit;
         BYTE m_btPlusChaosRate;
+        GameLogic::Items::MixPreview m_Preview;
     };
 }
 
