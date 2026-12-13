@@ -1,9 +1,10 @@
 #pragma once
 
 #include <cstdint>
-#include <optional>
 #include <span>
 #include <vector>
+
+typedef struct tagITEM ITEM;
 
 namespace GameLogic::Items
 {
@@ -17,8 +18,28 @@ struct MixPreviewAnswer
     std::uint32_t price = 0;
 };
 
-// Reads ItemCraftingPreviewExtended (C1, code 0x88); nullopt for any other or a truncated packet.
-std::optional<MixPreviewAnswer> ParseMixPreviewAnswer(std::span<const std::uint8_t> packet);
+// An item in the mix box by facts the server also has. The client's item key is left out: picking an item up
+// copies it under a new key, and putting it back keeps the copy.
+struct MixBoxItem
+{
+    int slot = 0;
+    short type = 0;
+    int level = 0;
+    std::uint8_t durability = 0;
+    std::uint8_t optionLevel = 0;
+    std::uint8_t optionType = 0;
+    std::uint8_t excellentFlags = 0;
+    std::uint8_t ancientDiscriminator = 0;
+    std::uint8_t ancientBonusOption = 0;
+    std::uint16_t harmonyOption = 0;
+    std::uint16_t harmonyOptionLevel = 0;
+    bool hasSkill = false;
+    bool hasLuck = false;
+
+    bool operator==(const MixBoxItem&) const = default;
+};
+
+MixBoxItem DescribeMixBoxItem(const ITEM& item, int slot);
 
 // What the mix window shows and what it confirms and sends.
 struct MixOutcome
@@ -31,13 +52,13 @@ struct MixOutcome
 
 enum class MixPreviewState
 {
-    Unsupported, // no answer yet in this mix window: the server may not send any
+    Unsupported, // the server has sent no preview since the client connected: it may not send any
     Pending,     // the box changed after an answer; the next one is on its way
     NoMatch,
     Matched,
 };
 
-// The server's answers for one open mix window. The packet has no revision, so an answer is taken as the answer for
+// The server's answers for the open mix window. The packet has no revision, so an answer is taken as the answer for
 // the box the window shows when it arrives: the server sends it after the move or mix result that changed the box,
 // on the same ordered connection, so the window has applied that change by then (the caller reports the box first).
 class MixPreview
@@ -45,8 +66,10 @@ class MixPreview
 public:
     void Open();
     void Close();
-    // The box's contents as a list of item facts; the same list again changes nothing.
-    void BoxChanged(std::span<const std::uint32_t> box);
+    // The connection to the server ended: the next server may not send previews.
+    void ForgetServer();
+    // The box's items in any order; the same items again change nothing.
+    void BoxChanged(std::span<const MixBoxItem> box);
     void Receive(const MixPreviewAnswer& answer);
 
     MixPreviewState State() const
@@ -58,7 +81,8 @@ public:
     {
         return m_state != MixPreviewState::Unsupported;
     }
-    // Only without any answer does the window fall back to its own recipes.
+    // Only a server that sends no previews leaves the window to its own recipes. While the next answer is on its way
+    // the last answer's rate and price stay, but nothing is ready.
     MixOutcome Resolve(const MixOutcome& local) const;
 
 private:
@@ -66,9 +90,11 @@ private:
     MixPreviewState AnsweredState() const;
 
     bool m_open = false;
+    bool m_serverSendsPreviews = false;
     MixPreviewState m_state = MixPreviewState::Unsupported;
-    std::vector<std::uint32_t> m_box;
-    std::vector<std::uint32_t> m_answeredBox;
+    std::vector<MixBoxItem> m_box;
+    std::vector<MixBoxItem> m_reported;
+    std::vector<MixBoxItem> m_answeredBox;
     MixPreviewAnswer m_answer;
 };
 } // namespace GameLogic::Items

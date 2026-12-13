@@ -8,15 +8,14 @@
 #include "UI/Inventory/InventoryCtrl.h"
 #include "UI/Inventory/MyInventory.h"
 #include "UI/Inventory/SocketListSelection.h"
+#include "GameLogic/Items/MixPreview.h"
 #include "UI/RmlBridge/RmlThemedView.h"
-#include <cstdint>
 #include <span>
 #include <vector>
 
-namespace Rml { class ElementDocument; }
-namespace GameLogic::Items
+namespace Rml
 {
-struct MixPreviewAnswer;
+class ElementDocument;
 }
 
 namespace mu::ui::window
@@ -44,8 +43,8 @@ namespace mu::ui::window
 
         UI::Inventory::SocketListSelection m_SocketSelection;
         std::vector<DWORD> m_SocketItemKeys;
-        // The box as the server's preview tracks it: each item's key and durability.
-        std::vector<std::uint32_t> m_PreviewBox;
+        // The box as the server sees it, for its preview.
+        std::vector<GameLogic::Items::MixBoxItem> m_PreviewBox;
         bool m_SocketTextDirty = true;
 
         struct SocketListLine
@@ -190,6 +189,7 @@ namespace mu::ui::window
     void ConfirmMix(int mixType, int mixId, int socketIndex, const std::vector<DWORD>& itemKeys);
 
         bool CheckMixInventory();
+        void DescribePreviewBox();
         bool Mix();
         void RenderMixEffect();
 

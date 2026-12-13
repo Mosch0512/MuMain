@@ -1,8 +1,8 @@
 #ifndef _MIX_MGR_H_
 #define _MIX_MGR_H_
-#include "GameLogic/Items/MixPreview.h"
 
 #pragma once
+#include "GameLogic/Items/MixPreview.h"
 
 namespace SEASON3A
 {

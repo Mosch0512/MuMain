@@ -285,5 +285,6 @@ mu_add_test(
     NAME mix_preview_tests
     SOURCES
         test_mix_preview.cpp
-        ${CMAKE_SOURCE_DIR}/src/source/GameLogic/Items/MixPreview.cpp
+    LINK_LIBS
+        MuClient
 )

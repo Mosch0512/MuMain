@@ -298,6 +298,9 @@ bool CMixInventory::ClosingProcess()
 
 void CMixInventory::ReceivePreview(const GameLogic::Items::MixPreviewAnswer& answer)
 {
+    // The lucky-item dialog gets the preview too.
+    if (!IsVisible())
+        return;
     CheckMixInventory();
     g_MixRecipeMgr.GetPreview().Receive(answer);
 }
@@ -970,6 +973,10 @@ bool CMixInventory::Mix()
     CheckMixInventory();
     RefreshSocketOptions();
 
+    // The server's answer for the box is on its way; combining waits for it.
+    if (g_MixRecipeMgr.GetPreview().State() == GameLogic::Items::MixPreviewState::Pending)
+        return false;
+
     PlayBuffer(SOUND_CLICK01);
 
     DWORD dwGold = CharacterMachine->Gold;
@@ -1098,21 +1105,36 @@ bool CMixInventory::CheckMixInventory()
     const size_t count = m_pNewInventoryCtrl->GetNumberOfItems();
     bool changed = count != m_SocketItemKeys.size();
     m_SocketItemKeys.resize(count);
-    m_PreviewBox.clear();
     for (size_t i = 0; i < count; ++i)
     {
         ITEM* item = m_pNewInventoryCtrl->GetItem(static_cast<int>(i));
         changed |= m_SocketItemKeys[i] != item->Key;
         m_SocketItemKeys[i] = item->Key;
-        m_PreviewBox.push_back(item->Key);
-        m_PreviewBox.push_back(item->Durability);
         g_MixRecipeMgr.AddItemToMixItemInventory(item);
     }
     if (changed)
         m_SocketSelection.ClearSelection();
-    g_MixRecipeMgr.GetPreview().BoxChanged(m_PreviewBox);
+    DescribePreviewBox();
     g_MixRecipeMgr.CheckMixInventory();
     return changed;
+}
+
+void CMixInventory::DescribePreviewBox()
+{
+    m_PreviewBox.clear();
+    const size_t count = m_pNewInventoryCtrl->GetNumberOfItems();
+    for (size_t i = 0; i < count; ++i)
+    {
+        const ITEM* item = m_pNewInventoryCtrl->GetItem(static_cast<int>(i));
+        m_PreviewBox.push_back(GameLogic::Items::DescribeMixBoxItem(*item, m_pNewInventoryCtrl->GetIndexByItem(item)));
+    }
+
+    // The server keeps an item picked up from the box in it until a move takes it elsewhere.
+    CPickedItem* held = CInventoryCtrl::GetPickedItem();
+    if (held != nullptr && held->GetOwnerInventory() == m_pNewInventoryCtrl)
+        m_PreviewBox.push_back(GameLogic::Items::DescribeMixBoxItem(*held->GetItem(), held->GetSourceLinealPos()));
+
+    g_MixRecipeMgr.GetPreview().BoxChanged(m_PreviewBox);
 }
 
 void CMixInventory::RenderMixEffect()

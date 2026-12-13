@@ -1,40 +1,27 @@
+#include "stdafx.h"
+
 #include "GameLogic/Items/MixPreview.h"
 
 #include <algorithm>
 
 namespace GameLogic::Items
 {
-namespace
+MixBoxItem DescribeMixBoxItem(const ITEM& item, int slot)
 {
-// ItemCraftingPreviewExtended's layout.
-constexpr std::uint8_t kC1Header = 0xC1;
-constexpr std::uint8_t kPreviewCode = 0x88;
-constexpr std::size_t kPacketLength = 12;
-constexpr std::size_t kLengthOffset = 1;
-constexpr std::size_t kCodeOffset = 2;
-constexpr std::size_t kMixTypeOffset = 3;
-constexpr std::size_t kSuccessRateOffset = 4;
-constexpr std::size_t kPriceOffset = 8;
-
-std::uint32_t ReadLittleEndian32(std::span<const std::uint8_t, 4> bytes)
-{
-    return static_cast<std::uint32_t>(bytes[0]) | static_cast<std::uint32_t>(bytes[1]) << 8 |
-           static_cast<std::uint32_t>(bytes[2]) << 16 | static_cast<std::uint32_t>(bytes[3]) << 24;
-}
-} // namespace
-
-std::optional<MixPreviewAnswer> ParseMixPreviewAnswer(std::span<const std::uint8_t> packet)
-{
-    if (packet.size() < kPacketLength || packet[0] != kC1Header || packet[kLengthOffset] < kPacketLength ||
-        packet[kCodeOffset] != kPreviewCode)
-    {
-        return std::nullopt;
-    }
-
-    return MixPreviewAnswer{
-        .mixType = packet[kMixTypeOffset],
-        .successRate = packet[kSuccessRateOffset],
-        .price = ReadLittleEndian32(packet.subspan<kPriceOffset, 4>()),
+    return {
+        .slot = slot,
+        .type = item.Type,
+        .level = item.Level,
+        .durability = item.Durability,
+        .optionLevel = item.OptionLevel,
+        .optionType = item.OptionType,
+        .excellentFlags = item.ExcellentFlags,
+        .ancientDiscriminator = item.AncientDiscriminator,
+        .ancientBonusOption = item.AncientBonusOption,
+        .harmonyOption = item.Jewel_Of_Harmony_Option,
+        .harmonyOptionLevel = item.Jewel_Of_Harmony_OptionLevel,
+        .hasSkill = item.HasSkill,
+        .hasLuck = item.HasLuck,
     };
 }
 
@@ -50,19 +37,29 @@ void MixPreview::Close()
     m_open = false;
 }
 
-void MixPreview::Reset()
+void MixPreview::ForgetServer()
 {
-    m_state = MixPreviewState::Unsupported;
-    m_box.clear();
-    m_answeredBox.clear();
+    m_serverSendsPreviews = false;
+    Reset();
 }
 
-void MixPreview::BoxChanged(std::span<const std::uint32_t> box)
+void MixPreview::Reset()
 {
-    if (std::ranges::equal(box, m_box))
+    m_box.clear();
+    m_answeredBox.clear();
+    m_answer = {};
+    // A server that sends previews answers for the empty box it opens with by matching nothing.
+    m_state = m_serverSendsPreviews ? MixPreviewState::NoMatch : MixPreviewState::Unsupported;
+}
+
+void MixPreview::BoxChanged(std::span<const MixBoxItem> box)
+{
+    m_reported.assign(box.begin(), box.end());
+    std::ranges::sort(m_reported, {}, &MixBoxItem::slot);
+    if (m_reported == m_box)
         return;
 
-    m_box.assign(box.begin(), box.end());
+    m_box.swap(m_reported);
     if (m_state == MixPreviewState::Unsupported)
         return;
 
@@ -79,6 +76,7 @@ void MixPreview::Receive(const MixPreviewAnswer& answer)
     if (!m_open)
         return;
 
+    m_serverSendsPreviews = true;
     m_answer = answer;
     m_answeredBox = m_box;
     m_state = AnsweredState();
@@ -95,6 +93,8 @@ MixOutcome MixPreview::Resolve(const MixOutcome& local) const
     {
     case MixPreviewState::Unsupported:
         return local;
+    case MixPreviewState::Pending:
+        return {.successRate = m_answer.successRate, .price = m_answer.price};
     case MixPreviewState::Matched:
         return {.ready = true, .mixId = m_answer.mixType, .successRate = m_answer.successRate, .price = m_answer.price};
     default:
