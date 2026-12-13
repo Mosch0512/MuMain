@@ -232,6 +232,8 @@ TEST_CASE("MixRecipes.json: wrong values are fatal, name the field and leave the
     checkFatal(TrainerRecipe(R"("zenType": "AB")"), "recipes[0].zenType");
     checkFatal(TrainerRecipe(R"("zen": -1)"), "recipes[0].zen");
     checkFatal(TrainerRecipe(R"("zen": 2147483648)"), "recipes[0].zen");
+    checkFatal(TrainerRecipe(R"("maxSuccessRate": -1)"), "recipes[0].maxSuccessRate");
+    checkFatal(TrainerRecipe(R"("maxSuccessRate": 101)"), "recipes[0].maxSuccessRate");
     checkFatal(R"({"mixType": "trainer", "id": -1})", "recipes[0].id");
     checkFatal(R"({"mixType": "trainer", "id": 256})", "recipes[0].id");
     checkFatal(TrainerRecipe(R"("name": [1, 2, 3, 4])"), "recipes[0].name");
@@ -390,17 +392,38 @@ namespace
 class SuccessRateProbe : public SEASON3A::CMixRecipes
 {
 public:
-    int Evaluate(const MIX_RECIPE& recipe, DWORD itemValue)
+    int Evaluate(const MIX_RECIPE& recipe, DWORD itemValue, WORD charmBonus = 0)
     {
         Reset();
         AddRecipe(std::make_unique<MIX_RECIPE>(recipe).release());
         m_iCurMixIndex = 1;
         m_dwTotalItemValue = itemValue;
+        m_wTotalCharmBonus = charmBonus;
         SEASON3A::CMixItem none;
         CalcMixRate(0, &none);
         return GetSuccessRate();
     }
+
+    // The zen the mix window asks for the recipe at the given success rate, before the chaos tax.
+    DWORD Zen(const MIX_RECIPE& recipe, int successRate)
+    {
+        Reset();
+        AddRecipe(std::make_unique<MIX_RECIPE>(recipe).release());
+        m_iCurMixIndex = 1;
+        m_iSuccessRate = successRate;
+        SEASON3A::CMixItem none;
+        CalcMixReqZen(0, &none);
+        return GetReqiredZen();
+    }
 };
+
+MIX_RECIPE TrainerRecipeRead(const std::string& fields)
+{
+    const ReadResult result = ReadRecipe(TrainerRecipe(fields));
+    REQUIRE(result.issues.empty());
+    REQUIRE(result.recipes[SEASON3A::MIXTYPE_TRAINER].size() == 1);
+    return result.recipes[SEASON3A::MIXTYPE_TRAINER].front();
+}
 
 int SuccessRate(const std::string& formula, DWORD itemValue = 0)
 {
@@ -422,4 +445,26 @@ TEST_CASE("Mix window: a success rate out of the int range is capped, a division
     CHECK(SuccessRate(R"([1000000, "*", 1000000, "*", 1000000])") == 60);
     CHECK(SuccessRate(R"(["item"])", 0xFFFFFFFF) == 60);
     CHECK(SuccessRate(R"j(["int", "(", "item", "*", 1000, ")", "/", 1000])j", 4000000000) == 60);
+}
+
+TEST_CASE("Mix window: the charm bonus goes on top of the largest success rate and stops at 100 [data][mix]")
+{
+    SuccessRateProbe probe;
+    const MIX_RECIPE recipe = TrainerRecipeRead(R"("maxSuccessRate": 100, "charmOption": "A", "successRate": [1e30])");
+    CHECK(probe.Evaluate(recipe, 0, 10) == 100);
+    CHECK(probe.Evaluate(TrainerRecipeRead(R"("maxSuccessRate": 50, "charmOption": "A", "successRate": [80])"), 0,
+                         10) == 60);
+}
+
+TEST_CASE("Mix window: a price per percent stops at the largest int, and so does the chaos tax on top [data][mix]")
+{
+    SuccessRateProbe probe;
+    CHECK(probe.Zen(TrainerRecipeRead(R"("zenType": "B", "zen": 10000)"), 30) == 300000u);
+    CHECK(probe.Zen(TrainerRecipeRead(R"("zenType": "B", "zen": 100000000)"), 30) == 2147483647u);
+    CHECK(probe.Zen(TrainerRecipeRead(R"("zenType": "B", "zen": 2147483647)"), 100) == 2147483647u);
+
+    CHECK(SEASON3A::WithChaosTax(1000, 30) == 1300);
+    CHECK(SEASON3A::WithChaosTax(1000, 0) == 1000);
+    CHECK(SEASON3A::WithChaosTax(2000000000, 30) == 2147483647);
+    CHECK(SEASON3A::WithChaosTax(2147483647u, 100) == 2147483647);
 }

@@ -9,6 +9,8 @@
 #include "UI/Inventory/UIJewelHarmony.h"
 #include "Network/Server/SocketSystem.h"
 #include "GameLogic/Skills/SkillManager.h"
+
+#include <algorithm>
 #include "GameLogic/Items/ItemCategories.h"
 #include "Data/GameData/ItemData/ItemDatabase.h"
 #include <climits>
@@ -1024,6 +1026,12 @@ float CMixRecipes::MixrateFactor()
     return fValue;
 }
 
+int SEASON3A::WithChaosTax(DWORD zen, int taxRate)
+{
+    const LONGLONG taxed = zen + (static_cast<LONGLONG>(zen) * taxRate) / 100;
+    return static_cast<int>(std::clamp<LONGLONG>(taxed, 0, INT_MAX));
+}
+
 void CMixRecipes::CalcMixReqZen(int iNumMixItems, CMixItem* pMixItems)
 {
     if (iNumMixItems < 0)	return;
@@ -1038,7 +1046,8 @@ void CMixRecipes::CalcMixReqZen(int iNumMixItems, CMixItem* pMixItems)
         m_dwRequiredZen = GetCurRecipe()->m_dwRequiredZen;
         break;
     case 'B':
-        m_dwRequiredZen = m_iSuccessRate * GetCurRecipe()->m_dwRequiredZen;
+        m_dwRequiredZen = static_cast<DWORD>(std::min<ULONGLONG>(
+            static_cast<ULONGLONG>(std::max(m_iSuccessRate, 0)) * GetCurRecipe()->m_dwRequiredZen, INT_MAX));
         break;
     case 'D':
     {

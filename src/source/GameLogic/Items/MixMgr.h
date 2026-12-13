@@ -83,6 +83,9 @@ namespace SEASON3A
 
     enum _MIX_SOURCE_STATUS { MIX_SOURCE_ERROR, MIX_SOURCE_NO, MIX_SOURCE_PARTIALLY, MIX_SOURCE_YES };
 
+    // The zen of a mix with the chaos tax of taxRate percent on top.
+    int WithChaosTax(DWORD zen, int taxRate);
+
     class CMixRecipes
     {
     public:

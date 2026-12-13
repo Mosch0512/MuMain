@@ -50,9 +50,9 @@ whose value is 0 is left out.
 | `name`, `description`, `advice` | Up to 3 game text numbers each: the recipe's name, the lines describing it and the lines shown for the recipe the items come closest to. 0 is no text; a number the mix window has no text for is a warning. |
 | `width`, `height` | The inventory space the result needs; -1 for no check. |
 | `requiredLevel` | The hero level the mix needs. |
-| `zenType`, `zen` (0 to 2147483647, the largest price the mix window works with) | What the mix costs: `A` and `C` the zen (`C` shown as a potion's price), `B` the zen times the success rate, `D` the harmony option's refining price of the first item. |
+| `zenType`, `zen` (0 to 2147483647, the largest price the mix window works with) | What the mix costs: `A` and `C` the zen (`C` shown as a potion's price), `B` the zen times the success rate, `D` the harmony option's refining price of the first item. A price that goes past 2147483647, with or without the chaos tax, is asked as 2147483647. |
 | `successRate` | The chance, as a formula, checked at load (a formula the window can't work out, like a trailing operator or a bracket without its partner, stops the game, as does a number too large for a float): numbers, `+ - * / ( )`, `int` followed by a bracket, and the values `maxRate` (`maxSuccessRate`), `item`, `wing`, `excellent`, `equipment`, `set`, `nonJewelItem` (the mix value of those items), `firstItemLevel` and `luck` (25 with a luck option). A division by zero or a result too large for a float makes the chance 0; a result beyond the int range is capped there. |
-| `maxSuccessRate` | The highest chance before Talismans of Luck. |
+| `maxSuccessRate` | The highest chance before Talismans of Luck, 0 to 100. |
 | `mixOption` | An extra rule on the items: `B` no chaos weapon, `C` no item with the 380 option, `D` no Horn of Fenrir with an option, `E` only items that can be upgraded, `G` only items a refining stone is made of, `H` and `I` seed spheres for armor and for weapons. Other letters add no rule. |
 | `charmOption` | `A`: Talismans of Luck raise the chance and a Talisman of Chaos Assembly may be added. |
 | `chaosCharmOption` | Kept as mix.bmd had it; the client does not use it. |

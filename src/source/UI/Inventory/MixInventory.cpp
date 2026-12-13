@@ -833,12 +833,6 @@ void CMixInventory::SyncMixContentModel()
         syncWide(&MixInventoryRmlModel::socketPromptText, "socket_prompt_text", socketPromptText);
 }
 
-int CMixInventory::Rtn_MixRequireZen(int _nMixZen, int _nTax)
-{
-    if (_nTax)		_nMixZen += ((LONGLONG)_nMixZen * g_nChaosTaxRate) / 100;
-    return _nMixZen;
-}
-
 bool CMixInventory::PrepareSocketMix()
 {
     if (g_MixRecipeMgr.GetMixInventoryType() == SEASON3A::MIXTYPE_ATTACH_SOCKET)
@@ -919,9 +913,7 @@ bool CMixInventory::Mix()
     PlayBuffer(SOUND_CLICK01);
 
     DWORD dwGold = CharacterMachine->Gold;
-    int	  nMixZen = g_MixRecipeMgr.GetReqiredZen();
-
-    nMixZen = Rtn_MixRequireZen(nMixZen, g_nChaosTaxRate);
+    const int nMixZen = SEASON3A::WithChaosTax(g_MixRecipeMgr.GetReqiredZen(), g_nChaosTaxRate);
 
     if (nMixZen > (int)dwGold)
     {

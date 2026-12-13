@@ -550,7 +550,7 @@ bool ReadRecipe(EntryReader& reader, int& mixType, MIX_RECIPE& recipe)
            reader.Whole(Keys::RequiredLevel, INT_MIN, INT_MAX, recipe.m_iRequiredLevel) &&
            reader.Letter(Keys::ZenType, recipe.m_bRequiredZenType) &&
            reader.Whole(Keys::Zen, 0, INT_MAX, recipe.m_dwRequiredZen) && ReadSuccessRate(reader, recipe) &&
-           reader.Whole(Keys::MaxSuccessRate, INT_MIN, INT_MAX, recipe.m_iSuccessRate) &&
+           reader.Whole(Keys::MaxSuccessRate, 0, 100, recipe.m_iSuccessRate) &&
            reader.Letter(Keys::MixOption, recipe.m_bMixOption) &&
            reader.Letter(Keys::CharmOption, recipe.m_bCharmOption) &&
            reader.Letter(Keys::ChaosCharmOption, recipe.m_bChaosCharmOption) && ReadSources(reader, recipe);
