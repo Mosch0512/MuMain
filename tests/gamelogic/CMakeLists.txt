@@ -280,3 +280,10 @@ mu_add_test(
     NAME friend_request_tests
     SOURCES test_friend_request.cpp
 )
+
+mu_add_test(
+    NAME mix_preview_tests
+    SOURCES
+        test_mix_preview.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/GameLogic/Items/MixPreview.cpp
+)
